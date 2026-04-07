@@ -1,0 +1,150 @@
+<script lang="ts">
+  import type { PageContent } from '$lib/types';
+  import type { Ayah } from '$lib/types';
+  import PageContentView from './PageContent.svelte';
+
+  interface Props {
+    page: PageContent;
+    englishAyahs: Ayah[];
+    pageNumber: number;
+    totalPages: number;
+  }
+
+  let { page, englishAyahs, pageNumber, totalPages }: Props = $props();
+</script>
+
+<div class="page-box">
+  <div class="page-border">
+    <div class="inner-border">
+      <div class="page-header">
+        <span class="header-ornament">❁</span>
+        <span class="page-title">Surah Az-Zukhruf</span>
+        <span class="header-ornament">❁</span>
+      </div>
+      <PageContentView ayahs={page.ayahs} {englishAyahs} />
+      <div class="page-footer">
+        <span class="page-num">{pageNumber} / {totalPages}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .page-box {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+
+  .page-border {
+    width: 100%;
+    height: 100%;
+    border: 3px solid #b8860b;
+    border-radius: 8px;
+    position: relative;
+    background: #fffef8;
+    box-shadow:
+      inset 0 0 0 1px #d4af37,
+      inset 0 0 0 4px #fffef8,
+      inset 0 0 0 5px #b8860b,
+      0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .page-border::before,
+  .page-border::after {
+    content: '✦';
+    position: absolute;
+    color: #b8860b;
+    font-size: 16px;
+  }
+
+  .page-border::before {
+    top: 8px;
+    left: 12px;
+  }
+
+  .page-border::after {
+    top: 8px;
+    right: 12px;
+  }
+
+  .inner-border {
+    height: 100%;
+    border: 1px solid #d4af37;
+    border-radius: 4px;
+    margin: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .page-header {
+    text-align: center;
+    padding: 8px 0 16px;
+    border-bottom: 1px solid #d4af37;
+    margin-bottom: 12px;
+  }
+
+  .header-ornament {
+    color: #b8860b;
+    font-size: 18px;
+    margin: 0 12px;
+  }
+
+  .page-title {
+    font-family: 'Amiri', serif;
+    font-size: 20px;
+    color: #8b6914;
+  }
+
+  .page-footer {
+    text-align: center;
+    padding: 12px 0 4px;
+    border-top: 1px solid #d4af37;
+    margin-top: auto;
+  }
+
+  .page-num {
+    font-size: 13px;
+    color: #888;
+    font-family: 'Georgia', serif;
+  }
+
+  :global(.dark) .page-border {
+    background: #1e1e1e;
+    border-color: #8b6914;
+    box-shadow:
+      inset 0 0 0 1px #6b5310,
+      inset 0 0 0 4px #1e1e1e,
+      inset 0 0 0 5px #8b6914,
+      0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+
+  :global(.dark) .page-border::before,
+  :global(.dark) .page-border::after {
+    color: #8b6914;
+  }
+
+  :global(.dark) .inner-border {
+    border-color: #6b5310;
+  }
+
+  :global(.dark) .header-ornament {
+    color: #8b6914;
+  }
+
+  :global(.dark) .page-title {
+    color: #d4af37;
+  }
+
+  :global(.dark) .page-footer {
+    border-color: #6b5310;
+  }
+
+  :global(.dark) .page-num {
+    color: #888;
+  }
+</style>
