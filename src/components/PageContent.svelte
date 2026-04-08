@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Verse } from '$lib/types';
+  import type { Verse, SurahName } from '$lib/types';
   import WordPopup from './WordPopup.svelte';
   import { preferences } from '$lib/preferencesStore';
 
@@ -7,15 +7,24 @@
     verses: Verse[];
     translationVerses: Verse[];
     surahName?: string;
+    allSurahNames?: SurahName[];
   }
 
-  let { verses, translationVerses, surahName }: Props = $props();
+  let { verses, translationVerses, surahName, allSurahNames = [] }: Props = $props();
   let prefs = $derived($preferences);
 
   let hoveredWord = $state<{ word: string; meaning: string; x: number; y: number } | null>(null);
 
   function splitIntoWords(text: string): string[] {
     return text.split(/\s+/).filter((w) => w.length > 0);
+  }
+
+  function getSurahName(surahNum: number): string {
+    return allSurahNames.find((s) => s.surah === surahNum)?.name || `Surah ${surahNum}`;
+  }
+
+  function isSurahTransition(verse: Verse, index: number): boolean {
+    return index > 0 && verse.surah !== verses[index - 1].surah;
   }
 
   async function lookupWord(word: string, event: MouseEvent) {
@@ -26,7 +35,7 @@
     const mockMeanings: Record<string, string> = {
       'بِسْمِ': 'In the name',
       'اللَّهِ': 'of Allah',
-      'الرَّحْمَٰنِ': 'the Most Gracious',
+      'الرَّحْمٰنِ': 'the Most Gracious',
       'الرَّحِيمِ': 'the Most Merciful',
     };
 
@@ -48,11 +57,15 @@
 
 <div class="page-content">
   {#each verses as verse, index (verse.surah + ':' + verse.verse)}
-    <div class="ayah-block">
-      {#if index > 0}
-        <div class="separator"></div>
-      {/if}
+    {#if isSurahTransition(verse, index)}
+      <div class="surah-transition">
+        <span class="surah-transition-line"></span>
+        <span class="surah-transition-text">{getSurahName(verse.surah)}</span>
+        <span class="surah-transition-line"></span>
+      </div>
+    {/if}
 
+    <div class="ayah-block">
       <div class="ayah-number">﴿{verse.verse}﴾</div>
 
       {#if !prefs.showOnlyTranslation}
@@ -95,6 +108,8 @@
 <style>
   .page-content {
     padding: 20px;
+    display: flex;
+    flex-direction: column;
   }
 
   .ayah-block {
@@ -140,10 +155,26 @@
     padding: 4px 0;
   }
 
-  .separator {
+  .surah-transition {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 0;
+    margin: 8px 0;
+  }
+
+  .surah-transition-line {
+    flex: 1;
     height: 1px;
-    background: linear-gradient(to right, transparent, #ccc, transparent);
-    margin: 16px 0;
+    background: linear-gradient(to right, transparent, #d4af37, transparent);
+  }
+
+  .surah-transition-text {
+    font-family: 'Amiri', serif;
+    font-size: 18px;
+    color: #8b6914;
+    white-space: nowrap;
   }
 
   :global(.dark) .ayah-number {
@@ -158,7 +189,11 @@
     color: #bbb;
   }
 
-  :global(.dark) .separator {
-    background: linear-gradient(to right, transparent, #555, transparent);
+  :global(.dark) .surah-transition-line {
+    background: linear-gradient(to right, transparent, #8b6914, transparent);
+  }
+
+  :global(.dark) .surah-transition-text {
+    color: #d4af37;
   }
 </style>

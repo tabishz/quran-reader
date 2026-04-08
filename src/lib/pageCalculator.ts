@@ -21,7 +21,8 @@ function estimateTextHeight(
   const charsPerLine = Math.max(1, Math.floor(contentWidth / charWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
   const lineHeight = fontSize * lineHeightMultiplier;
-  return lines * lineHeight;
+  const height = lines * lineHeight;
+  return height;
 }
 
 function estimateCombinedHeight(
@@ -57,15 +58,18 @@ export function calculatePages(
   if (arabicVerses.length === 0) return pages;
 
   const usableHeight = options.containerHeight - options.padding * 2;
+  console.log('calculatePages start:', { usableHeight, containerHeight: options.containerHeight, padding: options.padding * 2 });
 
   let currentIndex = 0;
+  let pageNum = 0;
 
   while (currentIndex < arabicVerses.length) {
+    pageNum++;
     const startVerse = arabicVerses[currentIndex].verse;
     const startSurah = arabicVerses[currentIndex].surah;
     const pageVerses: Verse[] = [];
-
-    let currentSurah = startSurah;
+    let remainingHeight = usableHeight;
+    console.log(`Page ${pageNum}: starting with remainingHeight=${remainingHeight}`);
 
     while (currentIndex < arabicVerses.length) {
       const arabicVerse = arabicVerses[currentIndex];
@@ -80,16 +84,15 @@ export function calculatePages(
         options
       );
 
-      if (verseHeight > usableHeight && pageVerses.length > 0) {
+      console.log(`  Verse ${arabicVerse.surah}:${arabicVerse.verse} estimated=${verseHeight}px, remaining=${remainingHeight}px, count=${pageVerses.length}`);
+
+      if (verseHeight > remainingHeight && pageVerses.length > 0) {
+        console.log(`  -> Breaking page (${verseHeight} > ${remainingHeight})`);
         break;
       }
 
       pageVerses.push(arabicVerse);
-
-      if (arabicVerse.surah !== currentSurah && currentIndex < arabicVerses.length - 1) {
-        currentSurah = arabicVerse.surah;
-      }
-
+      remainingHeight -= verseHeight;
       currentIndex++;
     }
 
@@ -99,8 +102,8 @@ export function calculatePages(
     }
 
     const lastVerse = pageVerses[pageVerses.length - 1];
-    const endSurah = lastVerse?.surah ?? startSurah;
     const endVerse = lastVerse?.verse ?? startVerse;
+    console.log(`Page ${pageNum}: ended with ${pageVerses.length} verses (${lastVerse?.surah}:${startVerse}-${endVerse}), remainingHeight=${remainingHeight}`);
 
     pages.push({
       surah: startSurah,
@@ -110,5 +113,6 @@ export function calculatePages(
     });
   }
 
+  console.log('calculatePages complete:', pages.length, 'pages');
   return pages;
 }

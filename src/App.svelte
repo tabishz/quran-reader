@@ -39,10 +39,20 @@
   });
 
   function recalculatePages() {
-    if (arabicData.length === 0 || !currentPrefs) return;
+    if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0) return;
     const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
-    const borderOverhead = 10 + 14 + 8 + 16 + 60 + 40 + 40;
-    const contentHeight = Math.max(200, containerHeight - borderOverhead);
+    const overhead = 10 + 14 + 8 + 16 + 60 + 40 + 40;
+    const contentHeight = Math.max(200, containerHeight - overhead);
+    
+    // Debug logging
+    console.log('recalculatePages:', {
+      containerHeight,
+      contentHeight,
+      pageWidth,
+      arabicTextSize: currentPrefs.arabicTextSize,
+      translationTextSize: currentPrefs.translationTextSize,
+    });
+
     pages = calculatePages(
       { arabic: arabicData, translation: transData },
       {
@@ -52,10 +62,13 @@
         translationTextSize: currentPrefs.translationTextSize,
         showTranslation: currentPrefs.showTranslation,
         showOnlyTranslation: currentPrefs.showOnlyTranslation,
-        padding: 16,
+        padding: 20,
         lineHeightMultiplier: 1.5,
       }
     );
+    
+    console.log('Pages created:', pages.length, pages.map(p => `${p.surah}:${p.startVerse}-${p.endVerse} (${p.verses.length} verses)`));
+    
     if (currentPage >= pages.length) {
       currentPage = Math.max(0, pages.length - 1);
     }
