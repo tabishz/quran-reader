@@ -40,18 +40,19 @@
 
   function recalculatePages() {
     if (arabicData.length === 0 || !currentPrefs) return;
-    const padding = 40;
     const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
+    const borderOverhead = 10 + 14 + 8 + 16 + 60 + 40 + 40;
+    const contentHeight = Math.max(200, containerHeight - borderOverhead);
     pages = calculatePages(
       { arabic: arabicData, translation: transData },
       {
-        containerHeight,
+        containerHeight: contentHeight,
         containerWidth: pageWidth,
         arabicTextSize: currentPrefs.arabicTextSize,
         translationTextSize: currentPrefs.translationTextSize,
         showTranslation: currentPrefs.showTranslation,
         showOnlyTranslation: currentPrefs.showOnlyTranslation,
-        padding,
+        padding: 16,
         lineHeightMultiplier: 1.5,
       }
     );
@@ -373,17 +374,21 @@
     height: 100%;
     position: relative;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .pages-wrapper.wide {
     max-width: 100%;
-    display: flex;
+    flex-direction: row;
     gap: 20px;
   }
 
   .page-slot {
+    flex: 1;
     height: 100%;
     min-height: 0;
+    min-width: 0;
     transition: transform 0.3s ease, opacity 0.3s ease;
   }
 
