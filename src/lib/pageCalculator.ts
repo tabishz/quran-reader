@@ -17,12 +17,13 @@ function estimateTextHeight(
   contentWidth: number,
   lineHeightMultiplier: number
 ): number {
-  const charWidth = fontSize * 0.5;
-  const charsPerLine = Math.max(1, Math.floor(contentWidth / charWidth));
+  const minCharWidth = fontSize * 0.4;
+  const avgCharWidth = fontSize * 0.6;
+  const effectiveWidth = Math.max(50, contentWidth);
+  const charsPerLine = Math.max(1, Math.floor(effectiveWidth / avgCharWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
   const lineHeight = fontSize * lineHeightMultiplier;
-  const height = lines * lineHeight;
-  return height;
+  return lines * lineHeight;
 }
 
 function estimateCombinedHeight(
@@ -33,18 +34,17 @@ function estimateCombinedHeight(
   const contentWidth = options.containerWidth - options.padding * 2;
 
   if (options.showOnlyTranslation) {
-    return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.4);
+    return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.4) + 32;
   }
 
   if (!options.showTranslation) {
-    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5);
+    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5) + 24;
   }
 
   const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5);
   const translationHeight = estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.3);
-  const gap = 4;
 
-  return arabicHeight + gap + translationHeight;
+  return arabicHeight + translationHeight + 36;
 }
 
 export function calculatePages(
@@ -58,21 +58,23 @@ export function calculatePages(
   if (arabicVerses.length === 0) return pages;
 
   const usableHeight = options.containerHeight - options.padding * 2;
-  console.log('calculatePages start:', { usableHeight, containerHeight: options.containerHeight, padding: options.padding * 2 });
 
   let currentIndex = 0;
-  let pageNum = 0;
 
   while (currentIndex < arabicVerses.length) {
-    pageNum++;
     const startVerse = arabicVerses[currentIndex].verse;
     const startSurah = arabicVerses[currentIndex].surah;
     const pageVerses: Verse[] = [];
     let remainingHeight = usableHeight;
-    console.log(`Page ${pageNum}: starting with remainingHeight=${remainingHeight}`);
 
     while (currentIndex < arabicVerses.length) {
       const arabicVerse = arabicVerses[currentIndex];
+      
+      // Start new page for each surah
+      if (pageVerses.length > 0 && arabicVerse.surah !== pageVerses[pageVerses.length - 1].surah) {
+        break;
+      }
+
       const translationVerse = translationVerses.find(
         (t) => t.surah === arabicVerse.surah && t.verse === arabicVerse.verse
       );
@@ -84,10 +86,7 @@ export function calculatePages(
         options
       );
 
-      console.log(`  Verse ${arabicVerse.surah}:${arabicVerse.verse} estimated=${verseHeight}px, remaining=${remainingHeight}px, count=${pageVerses.length}`);
-
       if (verseHeight > remainingHeight && pageVerses.length > 0) {
-        console.log(`  -> Breaking page (${verseHeight} > ${remainingHeight})`);
         break;
       }
 
@@ -103,7 +102,6 @@ export function calculatePages(
 
     const lastVerse = pageVerses[pageVerses.length - 1];
     const endVerse = lastVerse?.verse ?? startVerse;
-    console.log(`Page ${pageNum}: ended with ${pageVerses.length} verses (${lastVerse?.surah}:${startVerse}-${endVerse}), remainingHeight=${remainingHeight}`);
 
     pages.push({
       surah: startSurah,
@@ -113,6 +111,5 @@ export function calculatePages(
     });
   }
 
-  console.log('calculatePages complete:', pages.length, 'pages');
   return pages;
 }

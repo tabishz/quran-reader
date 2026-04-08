@@ -25,7 +25,7 @@
         <span class="page-title">{surahName}</span>
         <span class="header-ornament">❁</span>
       </div>
-      <PageContentView verses={page.verses} {translationVerses} {surahName} allSurahNames={surahNames} />
+      <PageContentView verses={page.verses} {translationVerses} />
       <div class="page-footer">
         <span class="page-num">{pageNumber} / {totalPages}</span>
       </div>

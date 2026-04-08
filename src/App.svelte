@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { preferences } from '$lib/preferencesStore';
   import { arabicVerses, translationVerses, surahNames, translationInfos } from '$lib/dataStore';
   import { calculatePages } from '$lib/pageCalculator';
@@ -41,17 +41,8 @@
   function recalculatePages() {
     if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0) return;
     const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
-    const overhead = 10 + 14 + 8 + 16 + 60 + 40 + 40;
+    const overhead = 60 + 55 + 40;
     const contentHeight = Math.max(200, containerHeight - overhead);
-    
-    // Debug logging
-    console.log('recalculatePages:', {
-      containerHeight,
-      contentHeight,
-      pageWidth,
-      arabicTextSize: currentPrefs.arabicTextSize,
-      translationTextSize: currentPrefs.translationTextSize,
-    });
 
     pages = calculatePages(
       { arabic: arabicData, translation: transData },
@@ -66,9 +57,7 @@
         lineHeightMultiplier: 1.5,
       }
     );
-    
-    console.log('Pages created:', pages.length, pages.map(p => `${p.surah}:${p.startVerse}-${p.endVerse} (${p.verses.length} verses)`));
-    
+
     if (currentPage >= pages.length) {
       currentPage = Math.max(0, pages.length - 1);
     }
@@ -109,7 +98,6 @@
 
       dataLoaded = true;
       loading = false;
-      recalculatePages();
     } catch (e) {
       loadingError = 'PocketBase unavailable, loading sample data...';
       console.error('PocketBase error:', e);
@@ -139,7 +127,6 @@
 
       dataLoaded = true;
       loading = false;
-      recalculatePages();
     } catch (e) {
       loadingError = 'Failed to load data';
       console.error('Sample data error:', e);
@@ -197,10 +184,12 @@
   async function initApp() {
     const available = await isPocketBaseAvailable();
     if (available) {
-      loadFromPocketBase();
+      await loadFromPocketBase();
     } else {
-      loadSampleData();
+      await loadSampleData();
     }
+
+    await tick();
 
     const checkSize = () => {
       const wasWide = isWideScreen;
@@ -210,7 +199,7 @@
         containerHeight = rect.height;
         containerWidth = rect.width;
       }
-      if (dataLoaded && (wasWide !== isWideScreen || containerHeight > 0)) {
+      if (dataLoaded && containerHeight > 0) {
         recalculatePages();
       }
     };
