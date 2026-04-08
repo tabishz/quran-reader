@@ -1,13 +1,16 @@
-import type { Ayah } from '$lib/types';
+interface CSVRow {
+  ayah: number;
+  text: string;
+}
 
-export function parseCSV(csv: string): Ayah[] {
+export function parseCSV(csv: string): CSVRow[] {
   const lines = csv.trim().split('\n');
   const header = lines[0];
   if (!header.includes('ayah')) {
     throw new Error('Invalid CSV format: missing ayah column');
   }
 
-  const ayahs: Ayah[] = [];
+  const rows: CSVRow[] = [];
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     const firstComma = line.indexOf(',');
@@ -20,8 +23,8 @@ export function parseCSV(csv: string): Ayah[] {
       text = text.slice(1, -1);
     }
 
-    ayahs.push({ ayah: ayahNum, text });
+    rows.push({ ayah: ayahNum, text });
   }
 
-  return ayahs.sort((a, b) => a.ayah - b.ayah);
+  return rows.sort((a, b) => a.ayah - b.ayah);
 }

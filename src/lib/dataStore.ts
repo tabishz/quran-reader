@@ -1,5 +1,7 @@
 import { writable } from 'svelte/store';
-import type { Ayah } from '$lib/types';
+import type { Verse, SurahName, TranslationInfo } from '$lib/types';
 
-export const arabicAyahs = writable<Ayah[]>([]);
-export const englishAyahs = writable<Ayah[]>([]);
+export const arabicVerses = writable<Verse[]>([]);
+export const translationVerses = writable<Verse[]>([]);
+export const surahNames = writable<SurahName[]>([]);
+export const translationInfos = writable<TranslationInfo[]>([]);

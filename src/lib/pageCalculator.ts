@@ -1,4 +1,4 @@
-import type { Ayah, PageContent } from '$lib/types';
+import type { Verse, PageContent } from '$lib/types';
 
 interface MeasureOptions {
   containerHeight: number;
@@ -19,7 +19,7 @@ function estimateTextHeight(
   isArabic: boolean
 ): number {
   const charWidth = fontSize * (isArabic ? 0.6 : 0.5);
-  const charsPerLine = Math.floor(containerWidth / charWidth);
+  const charsPerLine = Math.max(1, Math.floor(containerWidth / charWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
   const lineHeight = fontSize * lineHeightMultiplier;
   const ayahNumberHeight = fontSize * 0.8;
@@ -49,54 +49,60 @@ function estimateCombinedHeight(
 }
 
 export function calculatePages(
-  ayahs: { arabic: Ayah[]; english: Ayah[] },
+  verses: { arabic: Verse[]; translation: Verse[] },
   options: MeasureOptions
 ): PageContent[] {
   const pages: PageContent[] = [];
-  const arabicAyahs = ayahs.arabic;
-  const englishAyahs = ayahs.english;
+  const arabicVerses = verses.arabic;
+  const translationVerses = verses.translation;
 
-  if (arabicAyahs.length === 0) return pages;
+  if (arabicVerses.length === 0) return pages;
 
   let currentIndex = 0;
 
-  while (currentIndex < arabicAyahs.length) {
+  while (currentIndex < arabicVerses.length) {
     let remainingHeight = options.containerHeight - options.padding * 2;
-    let startAyah = arabicAyahs[currentIndex].ayah;
-    let pageAyahs: Ayah[] = [];
+    let startVerse = arabicVerses[currentIndex].verse;
+    let surah = arabicVerses[currentIndex].surah;
+    let pageVerses: Verse[] = [];
 
-    while (currentIndex < arabicAyahs.length) {
-      const arabicAyah = arabicAyahs[currentIndex];
-      const englishAyah = englishAyahs.find((e) => e.ayah === arabicAyah.ayah);
-      const translationText = englishAyah ? englishAyah.text : '';
+    while (currentIndex < arabicVerses.length) {
+      const arabicVerse = arabicVerses[currentIndex];
+      const translationVerse = translationVerses.find(
+        (t) => t.surah === arabicVerse.surah && t.verse === arabicVerse.verse
+      );
+      const translationText = translationVerse ? translationVerse.text : '';
 
-      const ayahHeight = estimateCombinedHeight(
-        arabicAyah.text,
+      const verseHeight = estimateCombinedHeight(
+        arabicVerse.text,
         translationText,
         options
       );
 
       const separatorHeight = 16;
-      const neededHeight = pageAyahs.length > 0 ? ayahHeight + separatorHeight : ayahHeight;
+      const neededHeight = pageVerses.length > 0 ? verseHeight + separatorHeight : verseHeight;
 
-      if (neededHeight > remainingHeight && pageAyahs.length > 0) {
+      if (neededHeight > remainingHeight && pageVerses.length > 0) {
         break;
       }
 
-      pageAyahs.push(arabicAyah);
+      pageVerses.push(arabicVerse);
       remainingHeight -= neededHeight;
       currentIndex++;
     }
 
-    if (pageAyahs.length === 0) {
-      pageAyahs.push(arabicAyahs[currentIndex]);
+    if (pageVerses.length === 0) {
+      pageVerses.push(arabicVerses[currentIndex]);
+      surah = arabicVerses[currentIndex].surah;
+      startVerse = arabicVerses[currentIndex].verse;
       currentIndex++;
     }
 
     pages.push({
-      startAyah,
-      endAyah: pageAyahs[pageAyahs.length - 1].ayah,
-      ayahs: pageAyahs,
+      surah,
+      startVerse,
+      endVerse: pageVerses[pageVerses.length - 1].verse,
+      verses: pageVerses,
     });
   }
 

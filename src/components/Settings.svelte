@@ -1,6 +1,12 @@
 <script lang="ts">
   import { preferences } from '$lib/preferencesStore';
-  import type { Preferences } from '$lib/types';
+  import type { Preferences, TranslationInfo } from '$lib/types';
+
+  interface Props {
+    translationInfos: TranslationInfo[];
+  }
+
+  let { translationInfos }: Props = $props();
 
   let prefs = $state($preferences);
   let isOpen = $state(false);
@@ -65,6 +71,20 @@
               onchange={(e) => update('showOnlyTranslation', e.currentTarget.checked)}
             />
           </label>
+          {#if translationInfos.length > 0}
+            <div class="setting-item select-item">
+              <span>Translation</span>
+              <select
+                value={prefs.selectedTranslation}
+                onchange={(e) => update('selectedTranslation', e.currentTarget.value)}
+                disabled={!prefs.showTranslation}
+              >
+                {#each translationInfos as info}
+                  <option value={info.collection}>{info.name} ({info.translator})</option>
+                {/each}
+              </select>
+            </div>
+          {/if}
         </div>
 
         <div class="setting-group">
@@ -133,7 +153,7 @@
     position: absolute;
     top: 40px;
     right: 0;
-    width: 280px;
+    width: 300px;
     background: #fff;
     border: 1px solid #d4af37;
     border-radius: 8px;
@@ -225,6 +245,17 @@
     color: #888;
   }
 
+  .select-item select {
+    flex: 1;
+    margin-left: 8px;
+    padding: 4px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    background: #fff;
+    color: #333;
+  }
+
   :global(.dark) .settings-panel {
     background: #2d2d2d;
     border-color: #555;
@@ -257,5 +288,11 @@
 
   :global(.dark) .range-value {
     color: #888;
+  }
+
+  :global(.dark) .select-item select {
+    background: #3d3d3d;
+    border-color: #555;
+    color: #f0f0f0;
   }
 </style>

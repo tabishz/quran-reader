@@ -1,6 +1,19 @@
-export interface Ayah {
-  ayah: number;
+export interface Verse {
+  surah: number;
+  verse: number;
   text: string;
+}
+
+export interface SurahName {
+  surah: number;
+  name: string;
+}
+
+export interface TranslationInfo {
+  id: string;
+  name: string;
+  translator: string;
+  collection: string;
 }
 
 export interface WordMeaning {
@@ -15,10 +28,21 @@ export interface Preferences {
   arabicTextSize: number;
   translationTextSize: number;
   enableWordLookup: boolean;
+  selectedTranslation: string;
 }
 
 export interface PageContent {
-  startAyah: number;
-  endAyah: number;
-  ayahs: Ayah[];
+  surah: number;
+  startVerse: number;
+  endVerse: number;
+  verses: Verse[];
+}
+
+export interface PocketBaseConfig {
+  url: string;
+  collections: {
+    quranArabic: string;
+    quranTranslations: string;
+    surahNames: string;
+  };
 }

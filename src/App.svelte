@@ -1,48 +1,56 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { arabicAyahs, englishAyahs } from '$lib/dataStore';
   import { preferences } from '$lib/preferencesStore';
-  import { parseCSV } from '$lib/csvParser';
+  import { arabicVerses, translationVerses, surahNames, translationInfos } from '$lib/dataStore';
   import { calculatePages } from '$lib/pageCalculator';
-  import type { PageContent, Ayah } from '$lib/types';
+  import type { PageContent, Verse, SurahName, TranslationInfo, Preferences } from '$lib/types';
+  import { fetchArabicVerses, fetchTranslationInfos, fetchTranslationVerses, fetchSurahNames, isPocketBaseAvailable } from '$lib/pocketbase';
+  import { parseCSV } from '$lib/csvParser';
   import PageDisplay from './components/PageDisplay.svelte';
   import Settings from './components/Settings.svelte';
 
-  let arabicData = $state<Ayah[]>([]);
-  let englishData = $state<Ayah[]>([]);
+  let arabicData = $state<Verse[]>([]);
+  let transData = $state<Verse[]>([]);
+  let surahNameData = $state<SurahName[]>([]);
+  let transInfoData = $state<TranslationInfo[]>([]);
   let pages = $state<PageContent[]>([]);
   let currentPage = $state(0);
   let isWideScreen = $state(false);
   let containerHeight = $state(600);
   let containerWidth = $state(800);
-  let prefs = $state($preferences);
-  let container: HTMLElement;
+  let container = $state<HTMLElement | null>(null);
+  let loading = $state(true);
+  let loadingError = $state('');
 
   let isFlipping = $state(false);
   let flipDirection = $state<'left' | 'right'>('right');
   let swipeStartX = 0;
+  let dataLoaded = false;
 
-  $effect(() => {
-    prefs = $preferences;
-  });
+  let darkMode = $state(false);
+  let currentPrefs = $state<Preferences | null>(null);
 
-  $effect(() => {
-    if (arabicData.length > 0) {
+  preferences.subscribe(p => {
+    currentPrefs = p;
+    darkMode = p.darkMode;
+    if (dataLoaded) {
       recalculatePages();
     }
   });
 
   function recalculatePages() {
+    if (arabicData.length === 0 || !currentPrefs) return;
     const padding = 40;
+    const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
     pages = calculatePages(
-      { arabic: arabicData, english: englishData },
+      { arabic: arabicData, translation: transData },
       {
         containerHeight,
-        containerWidth: isWideScreen ? containerWidth / 2 - 20 : containerWidth - 40,
-        arabicTextSize: prefs.arabicTextSize,
-        translationTextSize: prefs.translationTextSize,
-        showTranslation: prefs.showTranslation,
-        showOnlyTranslation: prefs.showOnlyTranslation,
+        containerWidth: pageWidth,
+        arabicTextSize: currentPrefs.arabicTextSize,
+        translationTextSize: currentPrefs.translationTextSize,
+        showTranslation: currentPrefs.showTranslation,
+        showOnlyTranslation: currentPrefs.showOnlyTranslation,
         padding,
         lineHeightMultiplier: 1.5,
       }
@@ -52,7 +60,51 @@
     }
   }
 
-  async function loadCSVs() {
+  $effect(() => {
+    darkMode;
+    document.documentElement.classList.toggle('dark', darkMode);
+  });
+
+  async function loadFromPocketBase() {
+    if (dataLoaded) return;
+    loading = true;
+    try {
+      const [names, arabicResult, infos] = await Promise.all([
+        fetchSurahNames(),
+        fetchArabicVerses(1, 500),
+        fetchTranslationInfos(),
+      ]);
+
+      surahNameData = names;
+      arabicData = arabicResult.items;
+      transInfoData = infos;
+
+      surahNames.set(names);
+      translationInfos.set(infos);
+
+      if (infos.length > 0 && !$preferences.selectedTranslation) {
+        preferences.update((p) => ({ ...p, selectedTranslation: infos[0].collection }));
+      }
+
+      const transCollection = $preferences.selectedTranslation || (infos.length > 0 ? infos[0].collection : '');
+      if (transCollection) {
+        const versesResult = await fetchTranslationVerses(transCollection, 1, 500);
+        transData = versesResult.items;
+        translationVerses.set(versesResult.items);
+      }
+
+      dataLoaded = true;
+      loading = false;
+      recalculatePages();
+    } catch (e) {
+      loadingError = 'PocketBase unavailable, loading sample data...';
+      console.error('PocketBase error:', e);
+      await loadSampleData();
+    }
+  }
+
+  async function loadSampleData() {
+    if (dataLoaded) return;
     try {
       const [arabicRes, englishRes] = await Promise.all([
         fetch('/sample/arabic.csv'),
@@ -60,36 +112,45 @@
       ]);
       const arabicText = await arabicRes.text();
       const englishText = await englishRes.text();
-      arabicData = parseCSV(arabicText);
-      englishData = parseCSV(englishText);
-      arabicAyahs.set(arabicData);
-      englishAyahs.set(englishData);
+      const arabicParsed = parseCSV(arabicText);
+      const englishParsed = parseCSV(englishText);
+
+      arabicData = arabicParsed.map((a) => ({ surah: 43, verse: a.ayah, text: a.text }));
+      transData = englishParsed.map((e) => ({ surah: 43, verse: e.ayah, text: e.text }));
+      surahNameData = [{ surah: 43, name: 'Surah Az-Zukhruf' }];
+
+      arabicVerses.set(arabicData);
+      translationVerses.set(transData);
+      surahNames.set(surahNameData);
+
+      dataLoaded = true;
+      loading = false;
+      recalculatePages();
     } catch (e) {
-      console.error('Failed to load CSV files:', e);
+      loadingError = 'Failed to load data';
+      console.error('Sample data error:', e);
+      loading = false;
     }
   }
 
-  function flipPage(direction: 'left' | 'right') {
+  function goNext() {
     if (isFlipping || pages.length === 0) return;
-
-    if (direction === 'left' && currentPage < pages.length - 1) {
+    const maxPage = isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1;
+    if (currentPage < maxPage) {
       flipDirection = 'left';
       isFlipping = true;
-      setTimeout(() => {
-        currentPage++;
-        setTimeout(() => {
-          isFlipping = false;
-        }, 50);
-      }, 200);
-    } else if (direction === 'right' && currentPage > 0) {
+      currentPage++;
+      setTimeout(() => { isFlipping = false; }, 300);
+    }
+  }
+
+  function goPrev() {
+    if (isFlipping || pages.length === 0) return;
+    if (currentPage > 0) {
       flipDirection = 'right';
       isFlipping = true;
-      setTimeout(() => {
-        currentPage--;
-        setTimeout(() => {
-          isFlipping = false;
-        }, 50);
-      }, 200);
+      currentPage--;
+      setTimeout(() => { isFlipping = false; }, 300);
     }
   }
 
@@ -100,7 +161,7 @@
   function handleTouchEnd(e: TouchEvent) {
     const diff = swipeStartX - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 50) {
-      flipPage(diff > 0 ? 'left' : 'right');
+      diff > 0 ? goNext() : goPrev();
     }
   }
 
@@ -111,19 +172,32 @@
   function handleMouseUp(e: MouseEvent) {
     const diff = swipeStartX - e.clientX;
     if (Math.abs(diff) > 50) {
-      flipPage(diff > 0 ? 'left' : 'right');
+      diff > 0 ? goNext() : goPrev();
     }
   }
 
   onMount(() => {
-    loadCSVs();
+    initApp();
+  });
+
+  async function initApp() {
+    const available = await isPocketBaseAvailable();
+    if (available) {
+      loadFromPocketBase();
+    } else {
+      loadSampleData();
+    }
 
     const checkSize = () => {
+      const wasWide = isWideScreen;
       isWideScreen = window.innerWidth >= 1200;
       if (container) {
         const rect = container.getBoundingClientRect();
         containerHeight = rect.height;
         containerWidth = rect.width;
+      }
+      if (dataLoaded && (wasWide !== isWideScreen || containerHeight > 0)) {
+        recalculatePages();
       }
     };
 
@@ -133,86 +207,100 @@
     return () => {
       window.removeEventListener('resize', checkSize);
     };
-  });
+  }
 
-  function getVisiblePages(): { page: PageContent; index: number; side: 'left' | 'right' }[] {
+  function getVisiblePages(): { page: PageContent; index: number }[] {
     if (pages.length === 0) return [];
     if (!isWideScreen) {
-      return [{ page: pages[currentPage], index: currentPage, side: 'right' as const }];
+      return [{ page: pages[currentPage], index: currentPage }];
     }
-    const result = [];
+    const result: { page: PageContent; index: number }[] = [];
     if (currentPage < pages.length) {
-      result.push({ page: pages[currentPage], index: currentPage, side: 'left' as const });
+      result.push({ page: pages[currentPage], index: currentPage });
     }
     if (currentPage + 1 < pages.length) {
-      result.push({ page: pages[currentPage + 1], index: currentPage + 1, side: 'right' as const });
+      result.push({ page: pages[currentPage + 1], index: currentPage + 1 });
     }
     return result;
   }
 </script>
 
-<div class="app" class:dark={prefs.darkMode}>
+<div class="app">
   <div class="header">
     <h1>القرآن الكريم</h1>
-    <Settings />
+    <Settings translationInfos={transInfoData} />
   </div>
 
-  <div
-    class="book-container"
-    role="group"
-    aria-label="Quran pages"
-    bind:this={container}
-    ontouchstart={handleTouchStart}
-    ontouchend={handleTouchEnd}
-    onmousedown={handleMouseDown}
-    onmouseup={handleMouseUp}
-  >
-    <button
-      class="nav-btn prev-btn"
-      disabled={currentPage <= 0 || isFlipping}
-      onclick={() => flipPage('right')}
+  {#if loading}
+    <div class="loading">Loading...</div>
+  {:else if loadingError && pages.length === 0}
+    <div class="error">{loadingError}</div>
+  {:else}
+    <div
+      class="book-container"
+      role="group"
+      aria-label="Quran pages"
+      bind:this={container}
+      ontouchstart={handleTouchStart}
+      ontouchend={handleTouchEnd}
+      onmousedown={handleMouseDown}
+      onmouseup={handleMouseUp}
     >
-      ‹
-    </button>
+      <button
+        class="nav-btn prev-btn"
+        disabled={currentPage <= 0 || isFlipping}
+        onclick={goPrev}
+      >
+        ‹
+      </button>
 
-    <div class="pages-wrapper" class:wide={isWideScreen}>
-      {#each getVisiblePages() as item (item.index)}
-        <div
-          class="page-slot"
-          class:flip-left={isFlipping && flipDirection === 'left'}
-          class:flip-right={isFlipping && flipDirection === 'right'}
-        >
-          <PageDisplay
-            page={item.page}
-            englishAyahs={englishData}
-            pageNumber={item.index + 1}
-            totalPages={pages.length}
-          />
-        </div>
-      {/each}
+      <div class="pages-wrapper" class:wide={isWideScreen}>
+        {#each getVisiblePages() as item (item.index)}
+          <div
+            class="page-slot"
+            class:flip-left={isFlipping && flipDirection === 'left'}
+            class:flip-right={isFlipping && flipDirection === 'right'}
+          >
+            <PageDisplay
+              page={item.page}
+              translationVerses={transData}
+              surahNames={surahNameData}
+              pageNumber={item.index + 1}
+              totalPages={pages.length}
+            />
+          </div>
+        {/each}
+      </div>
+
+      <button
+        class="nav-btn next-btn"
+        disabled={currentPage >= (isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1) || isFlipping}
+        onclick={goNext}
+      >
+        ›
+      </button>
     </div>
 
-    <button
-      class="nav-btn next-btn"
-      disabled={currentPage >= pages.length - (isWideScreen ? 2 : 1) || isFlipping}
-      onclick={() => flipPage('left')}
-    >
-      ›
-    </button>
-  </div>
-
-  <div class="page-indicator">
-    {#if pages.length > 0}
-      {#if isWideScreen && currentPage + 1 < pages.length}
-        Pages {currentPage + 1}-{currentPage + 2} of {pages.length}
-      {:else}
-        Page {currentPage + 1} of {pages.length}
+    <div class="page-indicator">
+      {#if pages.length > 0}
+        {#if isWideScreen && currentPage + 1 < pages.length}
+          Pages {currentPage + 1}-{currentPage + 2} of {pages.length}
+        {:else}
+          Page {currentPage + 1} of {pages.length}
+        {/if}
       {/if}
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>
 
 <style>
+  :global(html, body) {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
   :global(:root) {
     --bg-color: #f5f0e8;
     --text-color: #1a1a1a;
@@ -228,12 +316,13 @@
   }
 
   .app {
-    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     background: var(--bg-color);
     color: var(--text-color);
     transition: background 0.3s, color 0.3s;
+    overflow: hidden;
   }
 
   .header {
@@ -243,6 +332,7 @@
     padding: 12px 24px;
     background: var(--header-bg);
     border-bottom: 2px solid var(--border-color);
+    flex-shrink: 0;
   }
 
   .header h1 {
@@ -252,6 +342,20 @@
     color: #8b6914;
   }
 
+  .loading,
+  .error {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #888;
+  }
+
+  .error {
+    color: #c0392b;
+  }
+
   .book-container {
     flex: 1;
     display: flex;
@@ -259,6 +363,7 @@
     justify-content: center;
     padding: 20px;
     overflow: hidden;
+    min-height: 0;
     position: relative;
   }
 
@@ -267,6 +372,7 @@
     max-width: 700px;
     height: 100%;
     position: relative;
+    min-height: 0;
   }
 
   .pages-wrapper.wide {
@@ -277,6 +383,7 @@
 
   .page-slot {
     height: 100%;
+    min-height: 0;
     transition: transform 0.3s ease, opacity 0.3s ease;
   }
 
@@ -351,6 +458,7 @@
     font-size: 13px;
     color: #888;
     font-family: 'Georgia', serif;
+    flex-shrink: 0;
   }
 
   :global(.dark) .nav-btn {

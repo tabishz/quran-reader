@@ -1,14 +1,15 @@
 <script lang="ts">
-  import type { Ayah } from '$lib/types';
+  import type { Verse } from '$lib/types';
   import WordPopup from './WordPopup.svelte';
   import { preferences } from '$lib/preferencesStore';
 
   interface Props {
-    ayahs: Ayah[];
-    englishAyahs: Ayah[];
+    verses: Verse[];
+    translationVerses: Verse[];
+    surahName?: string;
   }
 
-  let { ayahs, englishAyahs }: Props = $props();
+  let { verses, translationVerses, surahName }: Props = $props();
   let prefs = $derived($preferences);
 
   let hoveredWord = $state<{ word: string; meaning: string; x: number; y: number } | null>(null);
@@ -46,36 +47,35 @@
 </script>
 
 <div class="page-content">
-  {#each ayahs as ayah, index (ayah.ayah)}
+  {#each verses as verse, index (verse.surah + ':' + verse.verse)}
     <div class="ayah-block">
       {#if index > 0}
         <div class="separator"></div>
       {/if}
 
-      <div class="ayah-number">﴿{ayah.ayah}﴾</div>
+      <div class="ayah-number">﴿{verse.verse}﴾</div>
 
       {#if !prefs.showOnlyTranslation}
         <div class="arabic-line" style="font-size: {prefs.arabicTextSize}px;">
           {#if prefs.enableWordLookup}
-            {#each splitIntoWords(ayah.text) as word}
+            {#each splitIntoWords(verse.text) as word}
               <span
                 class="arabic-word"
-                tabindex="-1"
                 onmouseenter={(e) => lookupWord(word, e)}
                 onmouseleave={hidePopup}
               >{word} </span>
             {/each}
           {:else}
-            <span class="arabic-text">{ayah.text}</span>
+            <span class="arabic-text">{verse.text}</span>
           {/if}
         </div>
       {/if}
 
       {#if prefs.showTranslation}
-        {@const englishAyah = englishAyahs.find((e) => e.ayah === ayah.ayah)}
-        {#if englishAyah}
+        {@const tVerse = translationVerses.find((t) => t.surah === verse.surah && t.verse === verse.verse)}
+        {#if tVerse}
           <div class="translation-line" style="font-size: {prefs.translationTextSize}px;">
-            {englishAyah.text}
+            {tVerse.text}
           </div>
         {/if}
       {/if}

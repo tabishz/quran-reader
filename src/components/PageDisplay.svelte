@@ -1,16 +1,20 @@
 <script lang="ts">
-  import type { PageContent } from '$lib/types';
-  import type { Ayah } from '$lib/types';
+  import type { PageContent, Verse, SurahName } from '$lib/types';
   import PageContentView from './PageContent.svelte';
 
   interface Props {
     page: PageContent;
-    englishAyahs: Ayah[];
+    translationVerses: Verse[];
+    surahNames: SurahName[];
     pageNumber: number;
     totalPages: number;
   }
 
-  let { page, englishAyahs, pageNumber, totalPages }: Props = $props();
+  let { page, translationVerses, surahNames, pageNumber, totalPages }: Props = $props();
+
+  const surahName = $derived(
+    surahNames.find((s) => s.surah === page.surah)?.name || `Surah ${page.surah}`
+  );
 </script>
 
 <div class="page-box">
@@ -18,10 +22,10 @@
     <div class="inner-border">
       <div class="page-header">
         <span class="header-ornament">❁</span>
-        <span class="page-title">Surah Az-Zukhruf</span>
+        <span class="page-title">{surahName}</span>
         <span class="header-ornament">❁</span>
       </div>
-      <PageContentView ayahs={page.ayahs} {englishAyahs} />
+      <PageContentView verses={page.verses} {translationVerses} {surahName} />
       <div class="page-footer">
         <span class="page-num">{pageNumber} / {totalPages}</span>
       </div>
