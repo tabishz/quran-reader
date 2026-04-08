@@ -41,6 +41,12 @@
   function recalculatePages() {
     if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0) return;
     const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
+    
+    // Container overhead breakdown:
+    //   - Header: padding (12px top + 12px bottom) + title height + border = ~60px
+    //   - Footer: padding + page number + border = ~55px
+    //   - Page margins: padding + borders = ~40px
+    // Total: 60 + 55 + 40 = 155px
     const overhead = 60 + 55 + 40;
     const contentHeight = Math.max(200, containerHeight - overhead);
 
@@ -53,7 +59,7 @@
         translationTextSize: currentPrefs.translationTextSize,
         showTranslation: currentPrefs.showTranslation,
         showOnlyTranslation: currentPrefs.showOnlyTranslation,
-        padding: 20,
+        padding: 20,  // Horizontal padding for content width calculation
         lineHeightMultiplier: 1.5,
       }
     );

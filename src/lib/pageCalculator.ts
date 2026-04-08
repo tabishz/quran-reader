@@ -31,16 +31,26 @@ function estimateCombinedHeight(
   translationText: string,
   options: MeasureOptions
 ): number {
+  // Calculate content width by subtracting horizontal padding (left + right = padding * 2)
   const contentWidth = options.containerWidth - options.padding * 2;
 
   if (options.showOnlyTranslation) {
+    // CSS overhead: ayah-number margin (14px) + padding (8px top + 4px bottom) + translation padding (8px top + 4px bottom) = 38px
     return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.4) + 32;
   }
 
   if (!options.showTranslation) {
+    // CSS overhead: ayah-number margin (14px) + padding (4px top + 4px bottom) + Arabic padding (4px top + 4px bottom) = 30px
     return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5) + 24;
   }
 
+  // Default: show both Arabic + translation
+  // CSS overhead breakdown:
+  //   - ayah-number margin-bottom: 8px
+  //   - Arabic line padding: 8px (4px top + 4px bottom)
+  //   - Translation line padding: 8px (4px top + 4px bottom)
+  //   - Gap between Arabic and translation: 4px
+  //   - Total: 8 + 8 + 8 + 4 = 28px, plus a buffer
   const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5);
   const translationHeight = estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.3);
 
@@ -57,6 +67,7 @@ export function calculatePages(
 
   if (arabicVerses.length === 0) return pages;
 
+  // Calculate usable height by subtracting padding (top + bottom = padding * 2)
   const usableHeight = options.containerHeight - options.padding * 2;
 
   let currentIndex = 0;
