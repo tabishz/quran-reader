@@ -406,6 +406,8 @@
     transition: all 0.3s ease;
     overflow: hidden;
     max-height: 60px;
+    position: relative;
+    z-index: 999;
   }
 
   .header.hidden {

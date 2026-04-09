@@ -131,7 +131,7 @@
 
 <style>
   .settings-container {
-    position: relative;
+    position: static;
   }
 
   .cog-button {
@@ -150,15 +150,15 @@
   }
 
   .settings-panel {
-    position: absolute;
-    top: 40px;
-    right: 0;
+    position: fixed;
+    top: 60px;
+    right: 24px;
     width: 300px;
     background: #fff;
     border: 1px solid #d4af37;
     border-radius: 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    z-index: 100;
+    z-index: 1000;
     animation: slideIn 0.2s ease-out;
   }
 
