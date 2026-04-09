@@ -81,14 +81,19 @@
             <span class="arabic-text">{verse.text}</span>
           {/if}
         </div>
+        {#if prefs.showTranslation}
+          {@const tVerse = translationVerses.find((t) => t.surah === verse.surah && t.verse === verse.verse)}
+          {#if tVerse}
+            <div class="translation-line" style="font-size: {prefs.translationTextSize}px;">
+              {tVerse.text}
+            </div>
+          {/if}
+        {/if}
       {:else}
-        <span class="ayah-number-inline">﴿{verse.verse}﴾</span>
-      {/if}
-
-      {#if prefs.showTranslation}
         {@const tVerse = translationVerses.find((t) => t.surah === verse.surah && t.verse === verse.verse)}
         {#if tVerse}
           <div class="translation-line" style="font-size: {prefs.translationTextSize}px;">
+            <span class="ayah-number-inline">﴿{verse.verse}﴾</span>
             {tVerse.text}
           </div>
         {/if}
@@ -114,15 +119,7 @@
   }
 
   .ayah-block {
-    margin-bottom: 0;
-  }
-
-  .ayah-number {
-    text-align: center;
-    font-size: 14px;
-    color: #888;
-    margin-bottom: 8px;
-    font-family: 'Amiri', serif;
+    margin-bottom: 4px;
   }
 
   .ayah-number-inline {
@@ -189,7 +186,7 @@
     white-space: nowrap;
   }
 
-  :global(.dark) .ayah-number {
+  :global(.dark) .ayah-number-inline {
     color: #888;
   }
 

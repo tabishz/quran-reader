@@ -16,11 +16,16 @@ function estimateTextHeight(
   text: string,
   fontSize: number,
   contentWidth: number,
-  lineHeightMultiplier: number
+  lineHeightMultiplier: number,
+  language: string,
 ): number {
   // Arabic characters - use 0.85 multiplier (characters appear wider than actual)
   // More chars per line = fewer lines = shorter estimation
-  const avgCharWidth = fontSize * 0.22;
+  let fontMultiplier = 0.22;
+  if (language === 'english') {
+    fontMultiplier = 1;
+  }
+  const avgCharWidth = fontSize * fontMultiplier;
   const effectiveWidth = Math.max(100, contentWidth);
   const charsPerLine = Math.max(1, Math.floor(effectiveWidth / avgCharWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
@@ -45,15 +50,15 @@ function estimateCombinedHeight(
   options: MeasureOptions
 ): number {
   if (options.showOnlyTranslation) {
-    return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.1);
+    return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.1, 'english');
   }
 
   if (!options.showTranslation) {
-    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.9);
+    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.65, 'arabic');
   }
 
-  const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.9);
-  const translationHeight = estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.3);
+  const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.65, 'arabic');
+  const translationHeight = estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.1, 'english');
 
   return arabicHeight + translationHeight + 10;
 }
