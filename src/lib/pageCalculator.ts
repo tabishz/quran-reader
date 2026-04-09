@@ -9,6 +9,7 @@ interface MeasureOptions {
   showOnlyTranslation: boolean;
   padding: number;
   lineHeightMultiplier: number;
+  pageHeaderHeight: number;
 }
 
 function estimateTextHeight(
@@ -20,43 +21,41 @@ function estimateTextHeight(
   // Arabic characters - use 0.85 multiplier (characters appear wider than actual)
   // More chars per line = fewer lines = shorter estimation
   const avgCharWidth = fontSize * 0.85;
-  const effectiveWidth = Math.max(50, contentWidth);
+  const effectiveWidth = Math.max(100, contentWidth);
   const charsPerLine = Math.max(1, Math.floor(effectiveWidth / avgCharWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
   const lineHeight = fontSize * lineHeightMultiplier;
   return lines * lineHeight;
 }
 
+function calculateContentWidth(containerWidth: number, padding: number, isMobile: boolean): number {
+  const boxPadding = isMobile ? 0 : padding;
+  const borderWidth = isMobile ? 2 : 3;
+  const innerMargin = isMobile ? 0 : padding / 2;
+  const innerPadding = isMobile ? padding : padding * 2;
+  const innerBorder = 1;
+  
+  return containerWidth - (boxPadding * 2) - (borderWidth * 2) - (innerMargin * 2) - (innerPadding * 2) - (innerBorder * 2);
+}
+
 function estimateCombinedHeight(
   arabicText: string,
   translationText: string,
+  contentWidth: number,
   options: MeasureOptions
 ): number {
-  // Calculate content width by subtracting horizontal padding (left + right = padding * 2)
-  // Note: This is for width, different from calculatePages which subtracts vertical padding for height
-  const contentWidth = options.containerWidth - options.padding * 2;
-
   if (options.showOnlyTranslation) {
-    // CSS overhead: ayah-number margin (14px) + padding (8px top + 4px bottom) + translation padding (8px top + 4px bottom) = 38px
-    return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.4) + 32;
+    return estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.1);
   }
 
   if (!options.showTranslation) {
-    // CSS overhead: ayah-number margin (14px) + padding (4px top + 4px bottom) + Arabic padding (4px top + 4px bottom) = 30px
-    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5) + 24;
+    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 0.95);
   }
 
-  // Default: show both Arabic + translation
-  // CSS overhead breakdown:
-  //   - ayah-number margin-bottom: 8px
-  //   - Arabic line padding: 8px (4px top + 4px bottom)
-  //   - Translation line padding: 8px (4px top + 4px bottom)
-  //   - Gap between Arabic and translation: 4px
-  //   - Total: 8 + 8 + 8 + 4 = 28px, plus a buffer
-  const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.5);
+  const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.1);
   const translationHeight = estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.3);
 
-  return arabicHeight + translationHeight + 36;
+  return arabicHeight + translationHeight + 10;
 }
 
 export function calculatePages(
@@ -69,14 +68,17 @@ export function calculatePages(
 
   if (arabicVerses.length === 0) return pages;
 
-  // Calculate usable height by subtracting vertical padding (top + bottom = padding * 2)
-  const usableHeight = options.containerHeight - options.padding * 2;
+  // Calculate usable height by subtracting vertical padding and page header
+  const usableHeight = options.containerHeight - options.padding * 2 - options.pageHeaderHeight;
+  
+  // Calculate content width accounting for all CSS box model overhead
+  const contentWidth = calculateContentWidth(options.containerWidth, options.padding, options.containerWidth < 600);
 
   // Log page dimensions once at the start
   console.log(`\n=== Page Calculation ===`);
-  console.log(`containerHeight: ${options.containerHeight}, padding: ${options.padding}`);
-  console.log(`usableHeight: ${usableHeight}px (same for single and wide mode)`);
-  console.log(`containerWidth: ${options.containerWidth}, contentWidth for text: ${options.containerWidth - options.padding * 2}px`);
+  console.log(`containerHeight: ${options.containerHeight}, padding: ${options.padding}, pageHeaderHeight: ${options.pageHeaderHeight}`);
+  console.log(`usableHeight: ${usableHeight}px`);
+  console.log(`containerWidth: ${options.containerWidth}, contentWidth for text: ${contentWidth}px`);
 
   let currentIndex = 0;
   let pageNumber = 0;
@@ -98,7 +100,7 @@ export function calculatePages(
 
     while (currentIndex < arabicVerses.length) {
       const arabicVerse = arabicVerses[currentIndex];
-      
+
       // Start new page for each surah
       if (pageVerses.length > 0 && arabicVerse.surah !== pageVerses[pageVerses.length - 1].surah) {
         if (shouldLog) console.log(`  -> NEW SURAH detected: ${arabicVerse.surah}, breaking to new page`);
@@ -113,6 +115,7 @@ export function calculatePages(
       const verseHeight = estimateCombinedHeight(
         arabicVerse.text,
         translationText,
+        contentWidth,
         options
       );
 

@@ -58,6 +58,43 @@
       inset 0 0 0 5px #b8860b,
       0 2px 8px rgba(0, 0, 0, 0.1);
     overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .page-border::before,
+  .page-border::after {
+    content: '✦';
+    position: absolute;
+    color: #b8860b;
+    font-size: 14px;
+    z-index: 1;
+  }
+
+  .page-border::before {
+    top: 4px;
+    left: 6px;
+  }
+
+  .page-border::after {
+    top: 4px;
+    right: 6px;
+  }
+
+  .inner-border {
+    height: 100%;
+    border: 1px solid #d4af37;
+    border-radius: 4px;
+    margin: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .page-box:not(.mobile) .inner-border {
+    margin: 8px;
+    padding: 16px;
   }
 
 

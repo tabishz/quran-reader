@@ -98,6 +98,7 @@
     pageHeight = Math.floor(calculatedHeight);
 
     const pagePadding = isMobile ? 8 : 16;
+    const pageHeaderHeight = isMobile ? 55 : 70;
 
     pages = calculatePages(
       { arabic: arabicData, translation: transData },
@@ -110,6 +111,7 @@
         showOnlyTranslation: currentPrefs.showOnlyTranslation,
         padding: pagePadding,
         lineHeightMultiplier: 1.5,
+        pageHeaderHeight,
       }
     );
 
