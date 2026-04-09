@@ -263,6 +263,14 @@
         ‹
       </button>
 
+      <button
+        class="nav-btn next-btn"
+        disabled={currentPage >= (isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1) || isFlipping}
+        onclick={goNext}
+      >
+        ›
+      </button>
+
       <div class="pages-wrapper" class:wide={isWideScreen}>
         {#each getVisiblePages() as item (item.index)}
           <div
@@ -280,14 +288,6 @@
           </div>
         {/each}
       </div>
-
-      <button
-        class="nav-btn next-btn"
-        disabled={currentPage >= (isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1) || isFlipping}
-        onclick={goNext}
-      >
-        ›
-      </button>
     </div>
 
     <div class="page-indicator">
@@ -368,9 +368,8 @@
   .book-container {
     flex: 1;
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
-    padding: 20px;
     overflow: hidden;
     min-height: 0;
     position: relative;
@@ -439,12 +438,12 @@
   }
 
   .nav-btn {
-    background: none;
+    background: rgba(255, 254, 248, 0.8);
     border: 2px solid #b8860b;
     color: #b8860b;
-    font-size: 32px;
-    width: 48px;
-    height: 48px;
+    font-size: 24px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     cursor: pointer;
     display: flex;
@@ -452,12 +451,25 @@
     justify-content: center;
     transition: all 0.2s;
     flex-shrink: 0;
-    z-index: 10;
+    z-index: 100;
+    opacity: 0.5;
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
   }
 
   .nav-btn:hover:not(:disabled) {
     background: #b8860b;
     color: #fff;
+    opacity: 1;
+  }
+
+  .prev-btn {
+    left: 8px;
+  }
+
+  .next-btn {
+    right: 8px;
   }
 
   .nav-btn:disabled {
