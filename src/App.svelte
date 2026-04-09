@@ -338,11 +338,17 @@
     }
   }
 
+  function isTextSelected(): boolean {
+    const selection = window.getSelection();
+    return selection !== null && selection.toString().length > 0;
+  }
+
   function handleTouchStart(e: TouchEvent) {
     swipeStartX = e.touches[0].clientX;
   }
 
   function handleTouchEnd(e: TouchEvent) {
+    if (isTextSelected()) return;
     const diff = swipeStartX - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 50) {
       diff > 0 ? goNext() : goPrev();
@@ -354,6 +360,7 @@
   }
 
   function handleMouseUp(e: MouseEvent) {
+    if (isTextSelected()) return;
     const diff = swipeStartX - e.clientX;
     if (Math.abs(diff) > 50) {
       diff > 0 ? goNext() : goPrev();
