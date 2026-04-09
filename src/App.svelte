@@ -304,26 +304,37 @@
   function goNext() {
     if (isFlipping || pages.length === 0) return;
     const maxPage = isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1;
-
+    
     if (currentPage < maxPage) {
       flipDirection = 'left';
       isFlipping = true;
       currentPage++;
       setTimeout(() => { isFlipping = false; }, 300);
-
+      
       if (currentPage >= maxPage - 2) {
         fetchMoreVerses();
+      }
+    } else if (currentSurah !== null && currentPage === maxPage) {
+      const nextSurah = currentSurah + 1;
+      if (nextSurah <= 114) {
+        selectSurah(nextSurah);
       }
     }
   }
 
   function goPrev() {
     if (isFlipping || pages.length === 0) return;
+    
     if (currentPage > 0) {
       flipDirection = 'right';
       isFlipping = true;
       currentPage--;
       setTimeout(() => { isFlipping = false; }, 300);
+    } else if (currentSurah !== null && currentPage === 0) {
+      const prevSurah = currentSurah - 1;
+      if (prevSurah >= 1) {
+        selectSurah(prevSurah);
+      }
     }
   }
 
