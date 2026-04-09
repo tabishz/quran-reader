@@ -9,6 +9,9 @@
   import PageDisplay from './components/PageDisplay.svelte';
   import Settings from './components/Settings.svelte';
 
+  const INITIAL_FETCH_COUNT = 50;
+  const FETCH_BATCH_SIZE = 50;
+
   let arabicData = $state<Verse[]>([]);
   let transData = $state<Verse[]>([]);
   let surahNameData = $state<SurahName[]>([]);
@@ -20,6 +23,7 @@
   let containerWidth = $state(800);
   let container = $state<HTMLElement | null>(null);
   let loading = $state(true);
+  let loadingMore = $state(false);
   let loadingError = $state('');
 
   let isFlipping = $state(false);
@@ -30,6 +34,12 @@
   let darkMode = $state(false);
   let headerVisible = $state(true);
   let currentPrefs = $state<Preferences | null>(null);
+
+  let currentArabicPage = 1;
+  let currentTransPage = 1;
+  let totalArabicVerses = 0;
+  let totalTransVerses = 0;
+  let selectedTransCollection = '';
 
   preferences.subscribe(p => {
     currentPrefs = p;
@@ -88,13 +98,15 @@
     try {
       const [names, arabicResult, infos] = await Promise.all([
         fetchSurahNames(),
-        fetchArabicVerses(1, 500),
+        fetchArabicVerses(1, INITIAL_FETCH_COUNT),
         fetchTranslationInfos(),
       ]);
 
       surahNameData = names;
       arabicData = arabicResult.items;
       transInfoData = infos;
+      totalArabicVerses = arabicResult.totalItems;
+      currentArabicPage = 1;
 
       surahNames.set(names);
       translationInfos.set(infos);
@@ -103,11 +115,13 @@
         preferences.update((p) => ({ ...p, selectedTranslation: infos[0].collection }));
       }
 
-      const transCollection = $preferences.selectedTranslation || (infos.length > 0 ? infos[0].collection : '');
-      if (transCollection) {
-        const versesResult = await fetchTranslationVerses(transCollection, 1, 500);
+      selectedTransCollection = $preferences.selectedTranslation || (infos.length > 0 ? infos[0].collection : '');
+      if (selectedTransCollection) {
+        const versesResult = await fetchTranslationVerses(selectedTransCollection, 1, INITIAL_FETCH_COUNT);
         transData = versesResult.items;
         translationVerses.set(versesResult.items);
+        totalTransVerses = versesResult.totalItems;
+        currentTransPage = 1;
       }
 
       dataLoaded = true;
@@ -148,14 +162,52 @@
     }
   }
 
+  async function fetchMoreVerses() {
+    if (loadingMore) return;
+    
+    const hasMoreArabic = arabicData.length < totalArabicVerses;
+    const hasMoreTrans = transData.length < totalTransVerses;
+
+    if (!hasMoreArabic && !hasMoreTrans) return;
+
+    loadingMore = true;
+
+    try {
+      if (hasMoreArabic) {
+        currentArabicPage++;
+        const result = await fetchArabicVerses(currentArabicPage, FETCH_BATCH_SIZE);
+        arabicData = [...arabicData, ...result.items];
+        arabicVerses.set(arabicData);
+      }
+
+      if (hasMoreTrans && selectedTransCollection) {
+        currentTransPage++;
+        const result = await fetchTranslationVerses(selectedTransCollection, currentTransPage, FETCH_BATCH_SIZE);
+        transData = [...transData, ...result.items];
+        translationVerses.set(transData);
+      }
+
+      recalculatePages();
+    } catch (e) {
+      console.error('Error fetching more verses:', e);
+    } finally {
+      loadingMore = false;
+    }
+  }
+
   function goNext() {
     if (isFlipping || pages.length === 0) return;
     const maxPage = isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1;
+    
     if (currentPage < maxPage) {
       flipDirection = 'left';
       isFlipping = true;
       currentPage++;
       setTimeout(() => { isFlipping = false; }, 300);
+      
+      if (currentPage >= maxPage - 2) {
+        fetchMoreVerses();
+      }
     }
   }
 
