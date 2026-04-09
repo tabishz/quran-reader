@@ -20,7 +20,7 @@ function estimateTextHeight(
 ): number {
   // Arabic characters - use 0.85 multiplier (characters appear wider than actual)
   // More chars per line = fewer lines = shorter estimation
-  const avgCharWidth = fontSize * 0.85;
+  const avgCharWidth = fontSize * 0.22;
   const effectiveWidth = Math.max(100, contentWidth);
   const charsPerLine = Math.max(1, Math.floor(effectiveWidth / avgCharWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
@@ -34,7 +34,7 @@ function calculateContentWidth(containerWidth: number, padding: number, isMobile
   const innerMargin = isMobile ? 0 : padding / 2;
   const innerPadding = isMobile ? padding : padding * 2;
   const innerBorder = 1;
-  
+
   return containerWidth - (boxPadding * 2) - (borderWidth * 2) - (innerMargin * 2) - (innerPadding * 2) - (innerBorder * 2);
 }
 
@@ -49,10 +49,10 @@ function estimateCombinedHeight(
   }
 
   if (!options.showTranslation) {
-    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 0.95);
+    return estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.9);
   }
 
-  const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.1);
+  const arabicHeight = estimateTextHeight(arabicText, options.arabicTextSize, contentWidth, 1.9);
   const translationHeight = estimateTextHeight(translationText, options.translationTextSize, contentWidth, 1.3);
 
   return arabicHeight + translationHeight + 10;
@@ -70,7 +70,7 @@ export function calculatePages(
 
   // Calculate usable height by subtracting vertical padding and page header
   const usableHeight = options.containerHeight - options.padding * 2 - options.pageHeaderHeight;
-  
+
   // Calculate content width accounting for all CSS box model overhead
   const contentWidth = calculateContentWidth(options.containerWidth, options.padding, options.containerWidth < 600);
 
