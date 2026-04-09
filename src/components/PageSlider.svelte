@@ -159,10 +159,9 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.4);
     z-index: 1000;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
     animation: fadeIn 0.15s ease;
   }
@@ -174,11 +173,12 @@
 
   .slider-container {
     background: var(--header-bg);
-    border-radius: 16px;
+    border-radius: 16px 16px 0 0;
     padding: 24px 32px;
     min-width: 300px;
     max-width: 90vw;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    width: 100%;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.2);
     position: relative;
     animation: slideUp 0.2s ease;
   }
@@ -186,7 +186,7 @@
   @keyframes slideUp {
     from { 
       opacity: 0;
-      transform: translateY(20px);
+      transform: translateY(100%);
     }
     to { 
       opacity: 1;
@@ -196,18 +196,18 @@
 
   .slider-header {
     text-align: center;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
   .current-page {
-    font-size: 28px;
+    font-size: 24px;
     font-weight: 600;
     color: var(--text-color);
     font-family: 'Georgia', serif;
   }
 
   .total-pages {
-    font-size: 16px;
+    font-size: 14px;
     color: #888;
     margin-left: 8px;
   }
@@ -259,7 +259,7 @@
 
   .page-bubble {
     position: absolute;
-    bottom: 100%;
+    top: -48px;
     left: 50%;
     transform: translateX(-50%);
     background: #b8860b;
