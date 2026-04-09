@@ -136,6 +136,26 @@
     position: static;
   }
 
+  .cog-button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 50%;
+    color: #8b6914;
+    transition: background 0.2s, transform 0.3s;
+  }
+
+  .cog-button:hover {
+    background: rgba(184, 134, 11, 0.1);
+    transform: rotate(30deg);
+  }
+
+  .cog-button:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
   .settings-overlay {
     position: fixed;
     top: 0;
