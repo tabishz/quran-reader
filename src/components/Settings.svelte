@@ -4,12 +4,12 @@
 
   interface Props {
     translationInfos: TranslationInfo[];
+    isOpen?: boolean;
   }
 
-  let { translationInfos }: Props = $props();
+  let { translationInfos, isOpen = $bindable(false) }: Props = $props();
 
   let prefs = $state($preferences);
-  let isOpen = $state(false);
 
   $effect(() => {
     prefs = $preferences;
@@ -33,11 +33,12 @@
   </button>
 
   {#if isOpen}
-    <div class="settings-panel">
-      <div class="settings-header">
-        <h3>Preferences</h3>
-        <button class="close-btn" onclick={toggle}>×</button>
-      </div>
+    <div class="settings-overlay" onclick={toggle} onkeydown={(e) => e.key === 'Escape' && toggle()} role="presentation">
+      <div class="settings-panel" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog">
+        <div class="settings-header">
+          <h3>Preferences</h3>
+          <button class="close-btn" onclick={toggle}>×</button>
+        </div>
 
       <div class="settings-body">
         <div class="setting-group">
@@ -126,6 +127,7 @@
         </div>
       </div>
     </div>
+    </div>
   {/if}
 </div>
 
@@ -134,19 +136,13 @@
     position: static;
   }
 
-  .cog-button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 50%;
-    color: #8b6914;
-    transition: background 0.2s, transform 0.3s;
-  }
-
-  .cog-button:hover {
-    background: rgba(184, 134, 11, 0.1);
-    transform: rotate(30deg);
+  .settings-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
   }
 
   .settings-panel {

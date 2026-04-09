@@ -49,6 +49,7 @@
 
   let menuOpen = $state(false);
   let sliderOpen = $state(false);
+  let settingsOpen = $state(false);
   let currentSurah = $state<number | null>(null);
   let fromVerse = $state<number | null>(null);
   let toVerse = $state<number | null>(null);
@@ -287,6 +288,7 @@
     if (isTextSelected()) return;
     const target = e.target as HTMLElement;
     if (target.closest('.nav-btn')) return;
+    if (menuOpen || settingsOpen) return;
     headerVisible = !headerVisible;
     setTimeout(() => recalculatePages(), 350);
   }
@@ -542,7 +544,7 @@
       <span></span>
     </button>
     <h1>القرآن الكريم</h1>
-    <Settings translationInfos={transInfoData} />
+    <Settings translationInfos={transInfoData} bind:isOpen={settingsOpen} />
   </div>
 
   <SurahMenu
