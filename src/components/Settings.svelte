@@ -245,15 +245,33 @@
     color: #888;
   }
 
+  .select-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .select-item span {
+    flex-shrink: 0;
+  }
+
   .select-item select {
     flex: 1;
-    margin-left: 8px;
+    min-width: 100px;
+    max-width: 180px;
     padding: 4px 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 13px;
     background: #fff;
     color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .select-item select:focus {
+    overflow: visible;
   }
 
   :global(.dark) .settings-panel {
