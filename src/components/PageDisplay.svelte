@@ -1,21 +1,27 @@
 <script lang="ts">
-  import type { PageContent, Verse, SurahName } from '$lib/types';
+  import type { PageContent, Verse, Surah } from '$lib/types';
   import PageContentView from './PageContent.svelte';
 
   interface Props {
     page: PageContent;
     translationVerses: Verse[];
-    surahNames: SurahName[];
+    surahList: Surah[];
     pageWidth: number;
     pageHeight: number | null;
     isMobile?: boolean;
   }
 
-  let { page, translationVerses, surahNames, pageWidth, pageHeight, isMobile = false }: Props = $props();
+  let { page, translationVerses, surahList, pageWidth, pageHeight, isMobile = false }: Props = $props();
   const boxHeight = $derived(pageHeight ? `${pageHeight}px` : '100%');
 
-  const surahName = $derived(
-    surahNames.find((s) => s.surah === page.surah)?.name || `Surah ${page.surah}`
+  const surahData = $derived(
+    surahList.find((s) => s.surah_num === page.surah)
+  );
+
+  const surahTitle = $derived(
+    surahData 
+      ? `${surahData.surah_num}. ${surahData.name_en}: ${surahData.name_english} - ${surahData.name_ar}`
+      : `Surah ${page.surah}`
   );
   const boxPadding = $derived(isMobile ? 5 : 10);
   const innerPadding = $derived(isMobile ? 6 : 16);
@@ -27,7 +33,7 @@
     <div class="inner-border" style="margin: {innerMargin}px; padding: {innerPadding}px;">
       <div class="page-header">
         <span class="header-ornament">❁</span>
-        <span class="page-title">{surahName}</span>
+        <span class="page-title">{surahTitle}</span>
         <span class="header-ornament">❁</span>
       </div>
       <PageContentView verses={page.verses} {translationVerses} />

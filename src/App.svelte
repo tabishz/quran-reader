@@ -482,7 +482,7 @@
             <PageDisplay
               page={item.page}
               translationVerses={transData}
-              surahNames={surahNameData}
+              surahList={surahList}
               pageWidth={pageWidth}
               pageHeight={isWideScreen ? pageHeight : null}
               isMobile={containerWidth < 600}
