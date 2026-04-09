@@ -33,6 +33,7 @@
   let isFlipping = $state(false);
   let flipDirection = $state<'left' | 'right'>('right');
   let swipeStartX = 0;
+  let wasSwiped = false;
   let dataLoaded = false;
 
   let darkMode = $state(false);
@@ -186,6 +187,11 @@
   }
 
   function toggleHeader(e: MouseEvent) {
+    if (wasSwiped) {
+      wasSwiped = false;
+      return;
+    }
+    if (isTextSelected()) return;
     const target = e.target as HTMLElement;
     if (target.closest('.nav-btn')) return;
     headerVisible = !headerVisible;
@@ -351,6 +357,7 @@
     if (isTextSelected()) return;
     const diff = swipeStartX - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 50) {
+      wasSwiped = true;
       diff > 0 ? goNext() : goPrev();
     }
   }
@@ -363,6 +370,7 @@
     if (isTextSelected()) return;
     const diff = swipeStartX - e.clientX;
     if (Math.abs(diff) > 50) {
+      wasSwiped = true;
       diff > 0 ? goNext() : goPrev();
     }
   }
