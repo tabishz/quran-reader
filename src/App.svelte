@@ -3,11 +3,12 @@
   import { preferences } from '$lib/preferencesStore';
   import { arabicVerses, translationVerses, surahNames, translationInfos } from '$lib/dataStore';
   import { calculatePages } from '$lib/pageCalculator';
-  import type { PageContent, Verse, SurahName, TranslationInfo, Preferences } from '$lib/types';
-  import { fetchArabicVerses, fetchTranslationInfos, fetchTranslationVerses, fetchSurahNames, isPocketBaseAvailable } from '$lib/pocketbase';
+  import type { PageContent, Verse, SurahName, TranslationInfo, Preferences, Surah } from '$lib/types';
+  import { fetchArabicVerses, fetchTranslationInfos, fetchTranslationVerses, fetchSurahNames, fetchSurahs, fetchArabicVersesForSurah, fetchTranslationVersesForSurah, isPocketBaseAvailable } from '$lib/pocketbase';
   import { parseCSV } from '$lib/csvParser';
   import PageDisplay from './components/PageDisplay.svelte';
   import Settings from './components/Settings.svelte';
+  import SurahMenu from './components/SurahMenu.svelte';
 
   const INITIAL_FETCH_COUNT = 50;
   const FETCH_BATCH_SIZE = 50;
@@ -16,6 +17,7 @@
   let transData = $state<Verse[]>([]);
   let surahNameData = $state<SurahName[]>([]);
   let transInfoData = $state<TranslationInfo[]>([]);
+  let surahList = $state<Surah[]>([]);
   let pages = $state<PageContent[]>([]);
   let currentPage = $state(0);
   let isWideScreen = $state(false);
@@ -43,6 +45,9 @@
   let totalTransVerses = 0;
   let selectedTransCollection = '';
 
+  let menuOpen = $state(false);
+  let currentSurah = $state<number | null>(null);
+
   preferences.subscribe(p => {
     currentPrefs = p;
     darkMode = p.darkMode;
@@ -50,6 +55,66 @@
       recalculatePages();
     }
   });
+
+  function toggleMenu() {
+    menuOpen = !menuOpen;
+  }
+
+  function closeMenu() {
+    menuOpen = false;
+  }
+
+  async function selectSurah(surahNum: number) {
+    loading = true;
+    currentSurah = surahNum;
+    
+    try {
+      const [arabic, trans] = await Promise.all([
+        fetchArabicVersesForSurah(surahNum),
+        selectedTransCollection ? fetchTranslationVersesForSurah(selectedTransCollection, surahNum) : Promise.resolve([])
+      ]);
+      
+      arabicData = arabic;
+      transData = trans;
+      currentPage = 0;
+      dataLoaded = true;
+      loading = false;
+      
+      await tick();
+      recalculatePages();
+    } catch (e) {
+      console.error('Error loading surah:', e);
+      loading = false;
+    }
+  }
+
+  async function backToMain() {
+    loading = true;
+    currentSurah = null;
+    
+    try {
+      const [arabicResult, transResult] = await Promise.all([
+        fetchArabicVerses(1, INITIAL_FETCH_COUNT),
+        selectedTransCollection ? fetchTranslationVerses(selectedTransCollection, 1, INITIAL_FETCH_COUNT) : Promise.resolve({ items: [], totalItems: 0 })
+      ]);
+      
+      arabicData = arabicResult.items;
+      transData = transResult.items;
+      totalArabicVerses = arabicResult.totalItems;
+      totalTransVerses = transResult.totalItems;
+      currentArabicPage = 1;
+      currentTransPage = 1;
+      currentPage = 0;
+      dataLoaded = true;
+      loading = false;
+      
+      await tick();
+      recalculatePages();
+    } catch (e) {
+      console.error('Error loading main content:', e);
+      loading = false;
+    }
+  }
 
   function recalculatePages() {
     if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0 || containerWidth <= 0) return;
@@ -136,13 +201,15 @@
     if (dataLoaded) return;
     loading = true;
     try {
-      const [names, arabicResult, infos] = await Promise.all([
+      const [names, surahs, arabicResult, infos] = await Promise.all([
         fetchSurahNames(),
+        fetchSurahs(),
         fetchArabicVerses(1, INITIAL_FETCH_COUNT),
         fetchTranslationInfos(),
       ]);
 
       surahNameData = names;
+      surahList = surahs;
       arabicData = arabicResult.items;
       transInfoData = infos;
       totalArabicVerses = arabicResult.totalItems;
@@ -344,9 +411,23 @@
 
 <div class="app">
   <div class="header" class:hidden={!headerVisible}>
+    <button class="hamburger" onclick={toggleMenu} aria-label="Open surah menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
     <h1>القرآن الكريم</h1>
     <Settings translationInfos={transInfoData} />
   </div>
+
+  <SurahMenu
+    isOpen={menuOpen}
+    surahs={surahList}
+    currentSurah={currentSurah}
+    onSelectSurah={selectSurah}
+    onClose={closeMenu}
+    onBackToMain={backToMain}
+  />
 
   {#if loading}
     <div class="loading">Loading...</div>
@@ -471,6 +552,41 @@
     font-family: 'Amiri', serif;
     font-size: 28px;
     color: #8b6914;
+  }
+
+  .hamburger {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 36px;
+    height: 36px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+
+  .hamburger:hover {
+    background: rgba(0, 0, 0, 0.1);
+  }
+
+  .hamburger span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: #8b6914;
+    border-radius: 1px;
+  }
+
+  :global(.dark) .hamburger:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  :global(.dark) .hamburger span {
+    background: #d4af37;
   }
 
   .loading,

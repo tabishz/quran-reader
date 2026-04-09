@@ -1,5 +1,5 @@
 import PocketBase from 'pocketbase';
-import type { Verse, SurahName, TranslationInfo } from '$lib/types';
+import type { Verse, SurahName, TranslationInfo, Surah } from '$lib/types';
 import { pocketBaseConfig } from '$lib/config';
 
 let pb: PocketBase | null = null;
@@ -60,6 +60,58 @@ export async function fetchSurahNames(): Promise<SurahName[]> {
     return records.map(r => ({
       surah: r.surah_num,
       name: r.name_en,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchSurahs(): Promise<Surah[]> {
+  try {
+    const client = getClient();
+    const records = await client.collection(pocketBaseConfig.collections.surahNames).getFullList<RawSurah>({
+      sort: 'surah_num',
+    });
+    return records.map(r => ({
+      id: r.id,
+      surah_num: r.surah_num,
+      name_en: r.name_en,
+      name_english: r.name_english,
+      name_ar: r.name_ar,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchArabicVersesForSurah(surahNum: number): Promise<Verse[]> {
+  try {
+    const client = getClient();
+    const records = await client.collection(pocketBaseConfig.collections.quranArabic).getFullList<RawArabicVerse>({
+      filter: `surah = ${surahNum}`,
+      sort: 'serial',
+    });
+    return records.map(r => ({
+      surah: r.surah,
+      verse: r.ayah,
+      text: r.text,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTranslationVersesForSurah(collectionName: string, surahNum: number): Promise<Verse[]> {
+  try {
+    const client = getClient();
+    const records = await client.collection(collectionName).getFullList<RawTranslationVerse>({
+      filter: `surah = ${surahNum}`,
+      sort: 'serial',
+    });
+    return records.map(r => ({
+      surah: r.surah,
+      verse: r.ayah,
+      text: r.text,
     }));
   } catch {
     return [];

@@ -9,6 +9,14 @@ export interface SurahName {
   name: string;
 }
 
+export interface Surah {
+  id: string;
+  surah_num: number;
+  name_en: string;
+  name_english: string;
+  name_ar: string;
+}
+
 export interface TranslationInfo {
   id: string;
   name: string;
