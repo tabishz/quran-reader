@@ -4,7 +4,7 @@
   import { arabicVerses, translationVerses, surahNames, translationInfos } from '$lib/dataStore';
   import { calculatePages } from '$lib/pageCalculator';
   import type { PageContent, Verse, SurahName, TranslationInfo, Preferences, Surah } from '$lib/types';
-  import { fetchArabicVerses, fetchTranslationInfos, fetchTranslationVerses, fetchSurahNames, fetchSurahs, fetchArabicVersesForSurah, fetchTranslationVersesForSurah, isPocketBaseAvailable } from '$lib/pocketbase';
+  import { fetchArabicVerses, fetchTranslationInfos, fetchTranslationVerses, fetchSurahNames, fetchSurahs, fetchArabicVersesForSurah, fetchTranslationVersesForSurah, fetchArabicVersesForSurahRange, fetchTranslationVersesForSurahRange, isPocketBaseAvailable } from '$lib/pocketbase';
   import { parseCSV } from '$lib/csvParser';
   import PageDisplay from './components/PageDisplay.svelte';
   import Settings from './components/Settings.svelte';
@@ -50,6 +50,61 @@
   let menuOpen = $state(false);
   let sliderOpen = $state(false);
   let currentSurah = $state<number | null>(null);
+  let fromVerse = $state<number | null>(null);
+  let toVerse = $state<number | null>(null);
+
+  function parseUrl() {
+    const path = window.location.pathname.slice(1);
+    if (!path) return { surah: null, fromVerse: null, toVerse: null };
+    
+    const parts = path.split('/');
+    const surahNum = parseInt(parts[0], 10);
+    
+    if (isNaN(surahNum) || surahNum < 1 || surahNum > 114) {
+      return { surah: null, fromVerse: null, toVerse: null };
+    }
+    
+    let from: number | null = null;
+    let to: number | null = null;
+    
+    if (parts[1]) {
+      if (parts[1].includes('-')) {
+        const range = parts[1].split('-');
+        from = parseInt(range[0], 10);
+        to = parseInt(range[1], 10);
+      } else {
+        from = parseInt(parts[1], 10);
+        to = from;
+      }
+    }
+    
+    return { surah: surahNum, fromVerse: (from && !isNaN(from)) ? from : null, toVerse: (to && !isNaN(to)) ? to : null };
+  }
+
+  function updateUrl(surah: number | null, from: number | null, to: number | null) {
+    if (!history.pushState) return;
+    
+    let path = '/';
+    if (surah !== null) {
+      path = `/${surah}`;
+      if (from !== null) {
+        path += to === from ? `/${from}` : `/${from}-${to}`;
+      }
+    }
+    
+    if (window.location.pathname !== path) {
+      history.pushState(null, '', path);
+    }
+  }
+
+  function handlePopState() {
+    const { surah, fromVerse: from, toVerse: to } = parseUrl();
+    if (surah !== null) {
+      loadFromUrl(surah, from, to);
+    } else {
+      backToMain();
+    }
+  }
 
   preferences.subscribe(p => {
     currentPrefs = p;
@@ -82,15 +137,33 @@
     setTimeout(() => { isFlipping = false; }, 300);
   }
 
-  async function selectSurah(surahNum: number) {
+  async function loadFromUrl(surahNum: number, from: number | null, to: number | null) {
+    fromVerse = from;
+    toVerse = to;
+    await selectSurah(surahNum, from, to);
+  }
+
+  async function selectSurah(surahNum: number, from: number | null = null, to: number | null = null) {
     loading = true;
     currentSurah = surahNum;
+    fromVerse = from;
+    toVerse = to;
+    updateUrl(surahNum, from, to);
     
     try {
-      const [arabic, trans] = await Promise.all([
-        fetchArabicVersesForSurah(surahNum),
-        selectedTransCollection ? fetchTranslationVersesForSurah(selectedTransCollection, surahNum) : Promise.resolve([])
-      ]);
+      let arabic: Verse[];
+      
+      if (from !== null && to !== null) {
+        arabic = await fetchArabicVersesForSurahRange(surahNum, from, to);
+      } else {
+        arabic = await fetchArabicVersesForSurah(surahNum);
+      }
+      
+      const trans = selectedTransCollection 
+        ? (from !== null && to !== null 
+            ? await fetchTranslationVersesForSurahRange(selectedTransCollection, surahNum, from, to)
+            : await fetchTranslationVersesForSurah(selectedTransCollection, surahNum))
+        : [];
       
       arabicData = arabic;
       transData = trans;
@@ -109,6 +182,9 @@
   async function backToMain() {
     loading = true;
     currentSurah = null;
+    fromVerse = null;
+    toVerse = null;
+    updateUrl(null, null, null);
     
     try {
       const [arabicResult, transResult] = await Promise.all([
@@ -392,8 +468,36 @@
     }
   }
 
+  const checkSize = () => {
+    if (container) {
+      const rect = container.getBoundingClientRect();
+      containerHeight = rect.height;
+      containerWidth = rect.width;
+      const MOBILE_BREAKPOINT = 600;
+      const isMobile = containerWidth < MOBILE_BREAKPOINT;
+      if (isMobile) {
+        isWideScreen = false;
+      } else {
+        const gap = 10;
+        const targetRatio = 0.75;
+        const maxTwoPageWidth = (containerWidth - gap) / 2;
+        const requiredHeight = maxTwoPageWidth / targetRatio;
+        isWideScreen = requiredHeight <= containerHeight;
+      }
+    }
+    if (dataLoaded && containerHeight > 0) {
+      recalculatePages();
+    }
+  };
+
   onMount(() => {
     initApp();
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('resize', checkSize);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('resize', checkSize);
+    };
   });
 
   async function initApp() {
@@ -406,34 +510,12 @@
 
     await tick();
 
-    const checkSize = () => {
-      if (container) {
-        const rect = container.getBoundingClientRect();
-        containerHeight = rect.height;
-        containerWidth = rect.width;
-        const MOBILE_BREAKPOINT = 600;
-        const isMobile = containerWidth < MOBILE_BREAKPOINT;
-        if (isMobile) {
-          isWideScreen = false;
-        } else {
-          const gap = 10;
-          const targetRatio = 0.75;
-          const maxTwoPageWidth = (containerWidth - gap) / 2;
-          const requiredHeight = maxTwoPageWidth / targetRatio;
-          isWideScreen = requiredHeight <= containerHeight;
-        }
-      }
-      if (dataLoaded && containerHeight > 0) {
-        recalculatePages();
-      }
-    };
-
     checkSize();
-    window.addEventListener('resize', checkSize);
 
-    return () => {
-      window.removeEventListener('resize', checkSize);
-    };
+    const { surah, fromVerse: from, toVerse: to } = parseUrl();
+    if (surah !== null) {
+      await loadFromUrl(surah, from, to);
+    }
   }
 
   function getVisiblePages(): { page: PageContent; index: number }[] {

@@ -118,6 +118,40 @@ export async function fetchTranslationVersesForSurah(collectionName: string, sur
   }
 }
 
+export async function fetchArabicVersesForSurahRange(surahNum: number, fromVerse: number, toVerse: number): Promise<Verse[]> {
+  try {
+    const client = getClient();
+    const records = await client.collection(pocketBaseConfig.collections.quranArabic).getFullList<RawArabicVerse>({
+      filter: `surah = ${surahNum} && ayah >= ${fromVerse} && ayah <= ${toVerse}`,
+      sort: 'serial',
+    });
+    return records.map(r => ({
+      surah: r.surah,
+      verse: r.ayah,
+      text: r.text,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTranslationVersesForSurahRange(collectionName: string, surahNum: number, fromVerse: number, toVerse: number): Promise<Verse[]> {
+  try {
+    const client = getClient();
+    const records = await client.collection(collectionName).getFullList<RawTranslationVerse>({
+      filter: `surah = ${surahNum} && ayah >= ${fromVerse} && ayah <= ${toVerse}`,
+      sort: 'serial',
+    });
+    return records.map(r => ({
+      surah: r.surah,
+      verse: r.ayah,
+      text: r.text,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchArabicVerses(page: number = 1, perPage: number = 500): Promise<PagedResult<Verse>> {
   try {
     const client = getClient();
