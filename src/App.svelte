@@ -21,6 +21,8 @@
   let isWideScreen = $state(false);
   let containerHeight = $state(600);
   let containerWidth = $state(800);
+  let pageWidth = $state(0);
+  let pageHeight = $state(0);
   let container = $state<HTMLElement | null>(null);
   let loading = $state(true);
   let loadingMore = $state(false);
@@ -50,27 +52,63 @@
   });
 
   function recalculatePages() {
-    if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0) return;
-    const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
+    if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0 || containerWidth <= 0) return;
     
-    // Container overhead breakdown:
-    //   - Header (when visible): ~60px
-    //   - Page margins: ~40px
-    // Total: 100px (or 40px if header hidden)
-    const headerOverhead = headerVisible ? 60 : 0;
-    const overhead = headerOverhead + 40;
-    const contentHeight = Math.max(200, containerHeight - overhead);
+    const MIN_RATIO = 0.5;  // 1:2
+    const MAX_RATIO = 0.75; // 3:4
+    const MOBILE_BREAKPOINT = 600;
+    const isMobile = containerWidth < MOBILE_BREAKPOINT;
+    
+    const headerOverhead = headerVisible ? 65 : 0;
+    const availableHeight = Math.max(200, containerHeight - headerOverhead);
+    const availableWidth = isMobile ? containerWidth : containerWidth - 20;
+    
+    let calculatedWidth: number;
+    let calculatedHeight: number;
+    const targetRatio = MAX_RATIO;
+    
+    if (!isWideScreen || isMobile) {
+      calculatedHeight = availableHeight;
+      calculatedWidth = calculatedHeight * targetRatio;
+      
+      if (calculatedWidth > availableWidth) {
+        calculatedWidth = availableWidth;
+        calculatedHeight = calculatedWidth / targetRatio;
+      }
+    } else {
+      const twoPageWidth = availableWidth / 2 - 10;
+      const twoPageHeight = availableHeight;
+      const twoPageRatio = twoPageWidth / twoPageHeight;
+      
+      if (twoPageRatio >= MIN_RATIO) {
+        calculatedWidth = twoPageWidth;
+        calculatedHeight = twoPageHeight;
+      } else {
+        calculatedHeight = availableHeight;
+        calculatedWidth = calculatedHeight * targetRatio;
+        if (calculatedWidth > availableWidth) {
+          calculatedWidth = availableWidth;
+          calculatedHeight = calculatedWidth / targetRatio;
+        }
+        isWideScreen = false;
+      }
+    }
+    
+    pageWidth = Math.floor(calculatedWidth);
+    pageHeight = Math.floor(calculatedHeight);
+
+    const pagePadding = isMobile ? 8 : 16;
 
     pages = calculatePages(
       { arabic: arabicData, translation: transData },
       {
-        containerHeight: contentHeight,
+        containerHeight: pageHeight,
         containerWidth: pageWidth,
         arabicTextSize: currentPrefs.arabicTextSize,
         translationTextSize: currentPrefs.translationTextSize,
         showTranslation: currentPrefs.showTranslation,
         showOnlyTranslation: currentPrefs.showOnlyTranslation,
-        padding: 20,  // Horizontal padding for content width calculation
+        padding: pagePadding,
         lineHeightMultiplier: 1.5,
       }
     );
@@ -84,7 +122,7 @@
     const target = e.target as HTMLElement;
     if (target.closest('.nav-btn')) return;
     headerVisible = !headerVisible;
-    setTimeout(() => recalculatePages(), 50);
+    setTimeout(() => recalculatePages(), 350);
   }
 
   $effect(() => {
@@ -258,12 +296,23 @@
     await tick();
 
     const checkSize = () => {
-      const wasWide = isWideScreen;
-      isWideScreen = window.innerWidth >= 1200;
       if (container) {
         const rect = container.getBoundingClientRect();
         containerHeight = rect.height;
         containerWidth = rect.width;
+        
+        const MOBILE_BREAKPOINT = 600;
+        const isMobile = containerWidth < MOBILE_BREAKPOINT;
+        
+        if (isMobile) {
+          isWideScreen = false;
+        } else {
+          const gap = 10;
+          const targetRatio = 0.75;
+          const maxTwoPageWidth = (containerWidth - gap) / 2;
+          const requiredHeight = maxTwoPageWidth / targetRatio;
+          isWideScreen = requiredHeight <= containerHeight;
+        }
       }
       if (dataLoaded && containerHeight > 0) {
         recalculatePages();
@@ -345,6 +394,9 @@
               surahNames={surahNameData}
               pageNumber={item.index + 1}
               totalPages={pages.length}
+              pageWidth={pageWidth}
+              pageHeight={isWideScreen ? pageHeight : null}
+              isMobile={containerWidth < 600}
             />
           </div>
         {/each}
@@ -450,28 +502,32 @@
 
   .pages-wrapper {
     flex: 1;
-    max-width: 700px;
-    height: 100%;
     position: relative;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: stretch;
     overflow: hidden;
   }
 
   .pages-wrapper.wide {
-    max-width: 100%;
     flex-direction: row;
-    gap: 20px;
+    gap: 10px;
+  }
+
+  .pages-wrapper:not(.wide) .page-slot {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .page-slot {
-    flex: 1;
-    height: 100%;
-    min-height: 0;
-    min-width: 0;
     transition: transform 0.3s ease, opacity 0.3s ease;
     overflow: hidden;
+    flex-shrink: 0;
   }
 
   .page-slot.flip-left {

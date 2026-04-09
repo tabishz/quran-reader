@@ -8,18 +8,27 @@
     surahNames: SurahName[];
     pageNumber: number;
     totalPages: number;
+    pageWidth: number;
+    pageHeight: number | null;
+    isMobile?: boolean;
   }
 
-  let { page, translationVerses, surahNames, pageNumber, totalPages }: Props = $props();
+  let { page, translationVerses, surahNames, pageNumber, totalPages, pageWidth, pageHeight, isMobile = false }: Props = $props();
+  
+  const boxHeight = $derived(pageHeight ? `${pageHeight}px` : '100%');
 
   const surahName = $derived(
     surahNames.find((s) => s.surah === page.surah)?.name || `Surah ${page.surah}`
   );
+  
+  const boxPadding = $derived(isMobile ? 0 : 10);
+  const innerPadding = $derived(isMobile ? 6 : 16);
+  const innerMargin = $derived(isMobile ? 2 : 8);
 </script>
 
-<div class="page-box">
-  <div class="page-border">
-    <div class="inner-border">
+<div class="page-box" class:mobile={isMobile} style="width: {pageWidth}px; height: {boxHeight}; padding: {boxPadding}px;">
+  <div class="page-border" class:mobile={isMobile}>
+    <div class="inner-border" style="margin: {innerMargin}px; padding: {innerPadding}px;">
       <div class="page-header">
         <span class="header-ornament">❁</span>
         <span class="page-title">{surahName}</span>
@@ -35,13 +44,16 @@
 
 <style>
   .page-box {
-    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
     box-sizing: border-box;
     overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .page-box.mobile {
+    height: 100%;
   }
 
   .page-border {
@@ -56,6 +68,11 @@
       inset 0 0 0 4px #fffef8,
       inset 0 0 0 5px #b8860b,
       0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .page-border.mobile {
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .page-border::before,
