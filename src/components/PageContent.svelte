@@ -66,10 +66,9 @@
     {/if}
 
     <div class="ayah-block">
-      <div class="ayah-number">﴿{verse.verse}﴾</div>
-
       {#if !prefs.showOnlyTranslation}
         <div class="arabic-line" style="font-size: {prefs.arabicTextSize}px;">
+          <span class="ayah-number-inline">﴿{verse.verse}﴾</span>
           {#if prefs.enableWordLookup}
             {#each splitIntoWords(verse.text) as word}
               <span
@@ -82,6 +81,8 @@
             <span class="arabic-text">{verse.text}</span>
           {/if}
         </div>
+      {:else}
+        <span class="ayah-number-inline">﴿{verse.verse}﴾</span>
       {/if}
 
       {#if prefs.showTranslation}
@@ -124,6 +125,16 @@
     font-family: 'Amiri', serif;
   }
 
+  .ayah-number-inline {
+    font-size: 16px;
+    color: #888;
+    font-family: 'Amiri', serif;
+    margin-left: 12px;
+    white-space: nowrap;
+    vertical-align: top;
+    display: inline;
+  }
+
   .arabic-line {
     direction: rtl;
     text-align: justify;
@@ -132,6 +143,7 @@
     line-height: 1.6;
     color: #1a1a1a;
     padding: 4px 0;
+    display: inline;
   }
 
   .arabic-word {
