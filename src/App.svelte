@@ -392,8 +392,6 @@
               page={item.page}
               translationVerses={transData}
               surahNames={surahNameData}
-              pageNumber={item.index + 1}
-              totalPages={pages.length}
               pageWidth={pageWidth}
               pageHeight={isWideScreen ? pageHeight : null}
               isMobile={containerWidth < 600}

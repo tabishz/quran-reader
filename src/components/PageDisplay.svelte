@@ -6,14 +6,12 @@
     page: PageContent;
     translationVerses: Verse[];
     surahNames: SurahName[];
-    pageNumber: number;
-    totalPages: number;
     pageWidth: number;
     pageHeight: number | null;
     isMobile?: boolean;
   }
 
-  let { page, translationVerses, surahNames, pageNumber, totalPages, pageWidth, pageHeight, isMobile = false }: Props = $props();
+  let { page, translationVerses, surahNames, pageWidth, pageHeight, isMobile = false }: Props = $props();
   
   const boxHeight = $derived(pageHeight ? `${pageHeight}px` : '100%');
 
@@ -35,9 +33,6 @@
         <span class="header-ornament">❁</span>
       </div>
       <PageContentView verses={page.verses} {translationVerses} />
-      <div class="page-footer">
-        <span class="page-num">{pageNumber} / {totalPages}</span>
-      </div>
     </div>
   </div>
 </div>
@@ -123,19 +118,6 @@
     color: #8b6914;
   }
 
-  .page-footer {
-    text-align: center;
-    padding: 12px 0 4px;
-    border-top: 1px solid #d4af37;
-    margin-top: auto;
-  }
-
-  .page-num {
-    font-size: 13px;
-    color: #888;
-    font-family: 'Georgia', serif;
-  }
-
   :global(.dark) .page-border {
     background: #1e1e1e;
     border-color: #8b6914;
@@ -161,13 +143,5 @@
 
   :global(.dark) .page-title {
     color: #d4af37;
-  }
-
-  :global(.dark) .page-footer {
-    border-color: #6b5310;
-  }
-
-  :global(.dark) .page-num {
-    color: #888;
   }
 </style>
