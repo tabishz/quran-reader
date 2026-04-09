@@ -334,7 +334,7 @@
       currentPage++;
       setTimeout(() => { isFlipping = false; }, 300);
       
-      if (currentPage >= maxPage - 2) {
+      if (currentSurah === null && currentPage >= maxPage - 2) {
         fetchMoreVerses();
       }
     } else if (currentSurah !== null && currentPage === maxPage) {
@@ -490,7 +490,7 @@
     >
       <button
         class="nav-btn prev-btn"
-        disabled={currentPage <= 0 || isFlipping}
+        disabled={(currentPage <= 0 && (currentSurah === null || currentSurah <= 1)) || isFlipping}
         onclick={goPrev}
       >
         ‹
@@ -498,7 +498,7 @@
 
       <button
         class="nav-btn next-btn"
-        disabled={currentPage >= (isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1) || isFlipping}
+        disabled={(currentPage >= (isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1) && (currentSurah === null || currentSurah >= 114)) || isFlipping}
         onclick={goNext}
       >
         ›
