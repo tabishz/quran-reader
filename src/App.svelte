@@ -9,6 +9,7 @@
   import PageDisplay from './components/PageDisplay.svelte';
   import Settings from './components/Settings.svelte';
   import SurahMenu from './components/SurahMenu.svelte';
+  import PageSlider from './components/PageSlider.svelte';
 
   const INITIAL_FETCH_COUNT = 50;
   const FETCH_BATCH_SIZE = 50;
@@ -47,6 +48,7 @@
   let selectedTransCollection = '';
 
   let menuOpen = $state(false);
+  let sliderOpen = $state(false);
   let currentSurah = $state<number | null>(null);
 
   preferences.subscribe(p => {
@@ -63,6 +65,21 @@
 
   function closeMenu() {
     menuOpen = false;
+  }
+
+  function toggleSlider() {
+    sliderOpen = !sliderOpen;
+  }
+
+  function closeSlider() {
+    sliderOpen = false;
+  }
+
+  function selectPage(page: number) {
+    flipDirection = page > currentPage ? 'left' : 'right';
+    isFlipping = true;
+    currentPage = page;
+    setTimeout(() => { isFlipping = false; }, 300);
   }
 
   async function selectSurah(surahNum: number) {
@@ -507,7 +524,7 @@
       </div>
     </div>
 
-    <div class="page-indicator">
+    <div class="page-indicator" onclick={toggleSlider} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && toggleSlider()}>
       {#if pages.length > 0}
         {#if isWideScreen && currentPage + 1 < pages.length}
           Pages {currentPage + 1}-{currentPage + 2} of {pages.length}
@@ -516,6 +533,14 @@
         {/if}
       {/if}
     </div>
+
+    <PageSlider
+      isOpen={sliderOpen}
+      currentPage={currentPage}
+      totalPages={pages.length}
+      onSelectPage={selectPage}
+      onClose={closeSlider}
+    />
   {/if}
 </div>
 
@@ -760,6 +785,12 @@
     border-radius: 16px;
     border: 1px solid #d4af37;
     z-index: 100;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .page-indicator:hover {
+    background: rgba(245, 240, 232, 1);
   }
 
   :global(.dark) .nav-btn {
