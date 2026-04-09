@@ -53,24 +53,24 @@
 
   function recalculatePages() {
     if (arabicData.length === 0 || !currentPrefs || containerHeight <= 0 || containerWidth <= 0) return;
-    
+
     const MIN_RATIO = 0.5;  // 1:2
     const MAX_RATIO = 0.75; // 3:4
     const MOBILE_BREAKPOINT = 600;
     const isMobile = containerWidth < MOBILE_BREAKPOINT;
-    
+
     const headerOverhead = headerVisible ? 65 : 0;
     const availableHeight = Math.max(200, containerHeight - headerOverhead);
     const availableWidth = isMobile ? containerWidth : containerWidth - 20;
-    
+
     let calculatedWidth: number;
     let calculatedHeight: number;
     const targetRatio = MAX_RATIO;
-    
+
     if (!isWideScreen || isMobile) {
       calculatedHeight = availableHeight;
       calculatedWidth = calculatedHeight * targetRatio;
-      
+
       if (calculatedWidth > availableWidth) {
         calculatedWidth = availableWidth;
         calculatedHeight = calculatedWidth / targetRatio;
@@ -79,7 +79,7 @@
       const twoPageWidth = availableWidth / 2 - 10;
       const twoPageHeight = availableHeight;
       const twoPageRatio = twoPageWidth / twoPageHeight;
-      
+
       if (twoPageRatio >= MIN_RATIO) {
         calculatedWidth = twoPageWidth;
         calculatedHeight = twoPageHeight;
@@ -93,7 +93,7 @@
         isWideScreen = false;
       }
     }
-    
+
     pageWidth = Math.floor(calculatedWidth);
     pageHeight = Math.floor(calculatedHeight);
 
@@ -202,7 +202,6 @@
 
   async function fetchMoreVerses() {
     if (loadingMore) return;
-    
     const hasMoreArabic = arabicData.length < totalArabicVerses;
     const hasMoreTrans = transData.length < totalTransVerses;
 
@@ -236,13 +235,13 @@
   function goNext() {
     if (isFlipping || pages.length === 0) return;
     const maxPage = isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1;
-    
+
     if (currentPage < maxPage) {
       flipDirection = 'left';
       isFlipping = true;
       currentPage++;
       setTimeout(() => { isFlipping = false; }, 300);
-      
+
       if (currentPage >= maxPage - 2) {
         fetchMoreVerses();
       }
@@ -300,10 +299,8 @@
         const rect = container.getBoundingClientRect();
         containerHeight = rect.height;
         containerWidth = rect.width;
-        
         const MOBILE_BREAKPOINT = 600;
         const isMobile = containerWidth < MOBILE_BREAKPOINT;
-        
         if (isMobile) {
           isWideScreen = false;
         } else {
