@@ -67,19 +67,21 @@
 
     <div class="ayah-block">
       {#if !prefs.showOnlyTranslation}
-        <div class="arabic-line" style="font-size: {prefs.arabicTextSize}px;">
+        <div class="arabic-container">
           <span class="ayah-number-inline">﴿{verse.verse}﴾</span>
-          {#if prefs.enableWordLookup}
-            {#each splitIntoWords(verse.text) as word}
-              <span
-                class="arabic-word"
-                onmouseenter={(e) => lookupWord(word, e)}
-                onmouseleave={hidePopup}
-              >{word} </span>
-            {/each}
-          {:else}
-            <span class="arabic-text">{verse.text}</span>
-          {/if}
+          <span class="arabic-line" style="font-size: {prefs.arabicTextSize}px;">
+            {#if prefs.enableWordLookup}
+              {#each splitIntoWords(verse.text) as word}
+                <span
+                  class="arabic-word"
+                  onmouseenter={(e) => lookupWord(word, e)}
+                  onmouseleave={hidePopup}
+                >{word} </span>
+              {/each}
+            {:else}
+              {verse.text}
+            {/if}
+          </span>
         </div>
         {#if prefs.showTranslation}
           {@const tVerse = translationVerses.find((t) => t.surah === verse.surah && t.verse === verse.verse)}
@@ -119,7 +121,45 @@
   }
 
   .ayah-block {
-    margin-bottom: 4px;
+    margin-bottom: 0;
+  }
+
+  .ayah-number {
+    text-align: center;
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 8px;
+    font-family: 'Amiri', serif;
+  }
+
+  .arabic-container {
+    direction: rtl;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  .ayah-number-inline {
+    font-size: 16px;
+    color: #888;
+    font-family: 'Amiri', serif;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .arabic-line {
+    direction: rtl;
+    text-align: center;
+    font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', serif;
+    line-height: 1.8;
+    color: #1a1a1a;
+    flex: 1;
+    min-width: 0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
   }
 
   .ayah-number-inline {
@@ -128,19 +168,20 @@
     font-family: 'Amiri', serif;
     margin-left: 12px;
     white-space: nowrap;
-    vertical-align: top;
-    display: inline;
+    flex-shrink: 0;
   }
 
   .arabic-line {
     direction: rtl;
-    text-align: justify;
-    text-align-last: center;
+    text-align: center;
     font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', serif;
-    line-height: 1.6;
+    line-height: 1.8;
     color: #1a1a1a;
     padding: 4px 0;
-    display: inline;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
   }
 
   .arabic-word {
@@ -157,9 +198,9 @@
   }
 
   .translation-line {
-    text-align: left;
+    text-align: center;
     font-family: 'Georgia', 'Times New Roman', serif;
-    line-height: 1.4;
+    line-height: 1.6;
     color: #444;
     padding: 4px 0;
   }
