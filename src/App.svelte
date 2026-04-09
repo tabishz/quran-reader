@@ -402,6 +402,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
 
   .pages-wrapper.wide {
@@ -416,6 +417,7 @@
     min-height: 0;
     min-width: 0;
     transition: transform 0.3s ease, opacity 0.3s ease;
+    overflow: hidden;
   }
 
   .page-slot.flip-left {
