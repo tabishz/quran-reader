@@ -2,7 +2,7 @@
 
 ## Overview
 
-A Svelte + Vite application that displays Quranic text with translations, featuring a book-like interface with page flipping, dark mode, and customizable display settings.
+A Svelte + Vite application that displays Quranic text with translations, featuring a book-like interface with page flipping, dark mode, customizable display settings, and surah navigation.
 
 ## Architecture
 
@@ -20,6 +20,8 @@ A Svelte + Vite application that displays Quranic text with translations, featur
                         │ PageDisplay     │
                         │ PageContent     │
                         │ Settings        │
+                        │ SurahMenu       │
+                        │ PageSlider      │
                         └─────────────────┘
 ```
 
@@ -33,11 +35,15 @@ The app uses two types of state management:
 #### Runes State (`App.svelte`)
 - `arabicData`, `transData` - Current verses being displayed
 - `surahNameData`, `transInfoData` - Metadata for surahs and translations
+- `surahList` - Full list of 114 surahs with all name variations
 - `pages` - Calculated page content
 - `currentPage` - Current page index
+- `currentSurah` - Currently viewed surah number (null for main view)
 - `isWideScreen` - Responsive breakpoint tracking
 - `containerHeight`, `containerWidth` - Container dimensions
 - `darkMode` - Theme state
+- `menuOpen`, `sliderOpen` - UI panel visibility
+- `wasSwiped` - Prevents false header toggles on swipe
 - `dataLoaded` - Flag to prevent re-fetching
 - `currentPrefs` - Cached preferences for page calculation
 
@@ -92,8 +98,9 @@ async function initApp() {
 #### PocketBase Loading (`loadFromPocketBase`)
 ```typescript
 // Parallel fetches
-const [names, arabicResult, infos] = await Promise.all([
-  fetchSurahNames(),           // 114 surahs (full list)
+const [names, surahs, arabicResult, infos] = await Promise.all([
+  fetchSurahNames(),           // 114 surahs (short list for compatibility)
+  fetchSurahs(),               // 114 surahs (full list with name_en, name_english, name_ar)
   fetchArabicVerses(1, 500),  // First 500 verses (paginated)
   fetchTranslationInfos(),      // Available translations
 ]);
@@ -106,12 +113,36 @@ const versesResult = await fetchTranslationVerses(transCollection, 1, 500);
 PocketBase returns different field names than the app's types:
 
 | PocketBase Field | App Type     |
-|-------------------|--------------|
-| `ayah`            | `verse`      |
-| `surah_num`       | `surah`      |
-| `name_en`         | `name`       |
-| `collection_name` | `collection` |
-| `serial`          | (internal)   |
+|------------------|--------------|
+| `ayah`           | `verse`      |
+| `surah_num`      | `surah`      |
+| `name_en`        | `name`       |
+| `name_english`   | (Surah type) |
+| `name_ar`        | (Surah type) |
+| `collection_name`| `collection` |
+| `serial`         | (internal)   |
+
+### Types
+
+#### Surah Interface
+```typescript
+interface Surah {
+  id: string;
+  surah_num: number;
+  name_en: string;      // Short English name (e.g., "Al-Fatihah")
+  name_english: string; // Full English name (e.g., "The Opening")
+  name_ar: string;      // Arabic name (e.g., "الفاتحة")
+}
+```
+
+### PocketBase API Functions
+
+#### Surah-specific functions
+```typescript
+fetchSurahs()                          // Get all 114 surahs with full names
+fetchArabicVersesForSurah(surahNum)    // Get verses for specific surah
+fetchTranslationVersesForSurah(collection, surahNum)  // Get translation for specific surah
+```
 
 ### Pagination System
 
@@ -121,14 +152,16 @@ The `calculatePages()` function dynamically chunks verses into pages based on:
 - Container dimensions (`containerHeight`, `containerWidth`)
 - Text sizes (`arabicTextSize`, `translationTextSize`)
 - Display options (`showTranslation`, `showOnlyTranslation`)
+- Page header height
 
 Algorithm:
-1. Calculate `usableHeight = containerHeight - padding * 2`
-2. Iterate through Arabic verses sequentially
-3. Estimate height for each verse + translation pair
-4. When accumulated height exceeds usable height, start new page
-5. **Each surah/chapter starts on a new page** (no inline transitions)
-6. Return array of `PageContent` objects
+1. Calculate `usableHeight = containerHeight - padding * 2 - pageHeaderHeight`
+2. Calculate `contentWidth` accounting for all CSS box model overhead
+3. Iterate through Arabic verses sequentially
+4. Estimate height for each verse + translation pair
+5. When accumulated height exceeds usable height, start new page
+6. **Each surah/chapter starts on a new page** (no inline transitions)
+7. Return array of `PageContent` objects
 
 #### Height Estimation
 
@@ -141,9 +174,8 @@ function estimateTextHeight(
   contentWidth: number,
   lineHeightMultiplier: number
 ): number {
-  const minCharWidth = fontSize * 0.4;
-  const avgCharWidth = fontSize * 0.6;
-  const effectiveWidth = Math.max(50, contentWidth);
+  const avgCharWidth = fontSize * 0.85;
+  const effectiveWidth = Math.max(100, contentWidth);
   const charsPerLine = Math.max(1, Math.floor(effectiveWidth / avgCharWidth));
   const lines = Math.ceil(text.length / charsPerLine) || 1;
   const lineHeight = fontSize * lineHeightMultiplier;
@@ -151,58 +183,86 @@ function estimateTextHeight(
 }
 ```
 
-The `estimateCombinedHeight()` function adds CSS overhead for each verse block:
-- Arabic only: text height + 24px
-- Translation only: text height + 32px
-- Both (default): arabic height + translation height + 36px
-
-**Note:** Height estimation is challenging for Arabic text because:
-- Arabic characters have variable widths (alif is narrow, waw/mim are wide)
-- RTL text with `justify-align` wraps differently than expected
-- The 0.6 multiplier is an approximation
-
-#### Content Height Calculation
-
-The actual available height for verses is reduced by container overhead:
-
+The `calculateContentWidth()` function accounts for all CSS overhead:
 ```typescript
-const overhead = 60 + 55 + 40;  // header + footer + borders
-const contentHeight = containerHeight - overhead;
+function calculateContentWidth(containerWidth, padding, isMobile): number {
+  const boxPadding = isMobile ? 0 : padding;
+  const borderWidth = isMobile ? 2 : 3;
+  const innerMargin = isMobile ? 0 : padding / 2;
+  const innerPadding = isMobile ? padding : padding * 2;
+  const innerBorder = 1;
+  
+  return containerWidth - (boxPadding * 2) - (borderWidth * 2) 
+         - (innerMargin * 2) - (innerPadding * 2) - (innerBorder * 2);
+}
 ```
 
 ### Layout System
 
-#### Page Width
-- **Narrow screen (<1200px)**: Single page, `containerWidth - 60px`
-- **Wide screen (≥1200px)**: Two pages side-by-side, `(containerWidth - 30) / 2` each
+#### Page Width & Aspect Ratio
+- **Mobile (<600px)**: Single page, full width, no margins
+- **Desktop single page**: Aspect ratio 3:4 (width/height), centered
+- **Wide screen**: Two pages side-by-side when 2 pages at 3:4 fit
+- **Aspect ratio range**: 3:4 (0.75) to 1:2 (0.5)
+
+#### Mobile Layout
+- Full screen utilization with no horizontal margins
+- Reduced padding: 5px outer, 6px inner padding, 2px inner margin
+- Thinner border (2px vs 3px)
+- No rounded corners or shadows
+- `overflow: visible` to show decorative borders
 
 #### CSS Structure
 
 ```css
 .pages-wrapper {
   flex: 1;
-  max-width: 700px;
   display: flex;
   flex-direction: column;  /* row when wide */
+  justify-content: stretch; /* stretch in mobile for full height */
+  overflow: hidden;
 }
 
 .pages-wrapper.wide {
-  max-width: 100%;
   flex-direction: row;
-  gap: 20px;
+  gap: 10px;
 }
 
-.page-slot {
-  flex: 1;
-  min-width: 0;
+.pages-wrapper:not(.wide) {
+  overflow: visible;
+}
+
+.page-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.page-box.mobile {
+  height: 100%;
+  overflow: visible;
+}
+
+.arabic-container {
+  direction: rtl;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 12px;
 }
 ```
 
 ### Page Navigation
 
 - **Swipe gestures**: Touch/mouse drag detection (50px threshold)
+- **Text selection guard**: Swipes ignored when text is selected
 - **Navigation buttons**: Previous/Next with flip animation
 - **Flip animation**: CSS 3D transform with perspective (0.3s duration)
+- **Surah navigation**: At last page of surah, "Next" loads next surah; at first page, "Prev" loads previous surah
+- **Page slider**: Click page-indicator to open slider modal for direct page access
 
 ### Theme System
 
@@ -228,28 +288,60 @@ CSS custom properties with class-based switching:
 ```
 App.svelte
 ├── Header
+│   ├── Hamburger (opens SurahMenu)
 │   ├── h1 (Arabic title)
 │   └── Settings.svelte
-│       └── Translation dropdown, toggles, sliders
+├── SurahMenu (sidebar overlay)
+│   ├── Back to Main button (when viewing surah)
+│   └── Surah list (114 items)
 ├── BookContainer
 │   ├── NavButton (prev)
 │   ├── PagesWrapper
 │   │   ├── PageDisplay (left)
 │   │   └── PageDisplay (right, wide screens only)
 │   └── NavButton (next)
-└── PageIndicator
+├── PageIndicator (clickable, opens PageSlider)
+└── PageSlider (bottom sheet modal)
+    └── Slider track with draggable thumb
 ```
 
-### Settings Component
+### SurahMenu Component
 
-Allows users to:
-- Toggle dark mode
-- Show/hide translation
-- Show only translation
-- Select translation collection
-- Adjust Arabic text size (18-48px)
-- Adjust translation text size (10-28px)
-- Enable word hover lookup (placeholder for future API)
+Features:
+- Slides in from left side
+- Lists all 114 surahs in format: `<num>. <name_en> (<name_ar>) - <name_english>`
+- Active surah highlighted
+- "Back to Main Page" button when viewing specific surah
+- Clicking surah loads only that surah's content
+
+### PageSlider Component
+
+Features:
+- Slides up from bottom (positioned where page-indicator is)
+- Scroll/drag slider to select page
+- Page bubble appears showing target page while dragging
+- Click track or release thumb to navigate
+- Keyboard support: arrow keys + Enter
+- Escape or click outside to close
+
+### PageContent Layout
+
+Verse rendering structure:
+```svelte
+<div class="ayah-block">
+  <div class="arabic-container">
+    <span class="ayah-number-inline">﴿{verse}﴾</span>
+    <span class="arabic-line">{text}</span>
+  </div>
+  <div class="translation-line">{translation}</div>
+</div>
+```
+
+Features:
+- ayah-number inline with Arabic text (not on separate line)
+- Both Arabic and translation centered
+- RTL direction for Arabic text
+- `flex-shrink: 0` on ayah-number prevents wrapping issues
 
 ### Anti-Patterns to Avoid
 
@@ -279,6 +371,24 @@ preferences.subscribe(p => {
 });
 ```
 
+#### Header Toggle on Swipe
+
+The `toggleHeader` function checks for false triggers:
+
+```typescript
+function toggleHeader(e: MouseEvent) {
+  if (wasSwiped) {          // Was a swipe gesture
+    wasSwiped = false;
+    return;
+  }
+  if (isTextSelected()) {   // User selected text
+    return;
+  }
+  // Only toggle on simple click
+  headerVisible = !headerVisible;
+}
+```
+
 #### Initialization Order
 
 The container dimensions must be measured AFTER:
@@ -302,8 +412,8 @@ src/
 ├── main.ts                       # Entry point
 ├── lib/
 │   ├── config.ts                 # PocketBase URL and collection names
-│   ├── types.ts                  # TypeScript interfaces
-│   ├── pocketbase.ts             # API functions (paginated)
+│   ├── types.ts                  # TypeScript interfaces (Verse, Surah, etc.)
+│   ├── pocketbase.ts             # API functions (paginated + surah-specific)
 │   ├── dataStore.ts              # Shared Svelte stores
 │   ├── preferencesStore.ts       # Persisted preferences
 │   ├── pageCalculator.ts         # Pagination logic
@@ -312,6 +422,8 @@ src/
     ├── PageDisplay.svelte        # Single page with decorations
     ├── PageContent.svelte        # Verse content renderer
     ├── Settings.svelte           # Settings panel
+    ├── SurahMenu.svelte          # Surah list sidebar
+    ├── PageSlider.svelte         # Page navigation slider
     └── WordPopup.svelte          # Word hover popup (placeholder)
 ```
 
@@ -320,22 +432,23 @@ src/
 | Collection           | Purpose                    | Fields                           |
 |----------------------|----------------------------|----------------------------------|
 | `quran_arabic`       | Arabic text                | ayah, surah, text, serial        |
-| `quran_translations` | Translation metadata       | name, translator, collection_name |
-| `quran_surahs`       | Surah names               | surah_num, name_en, name_ar      |
+| `quran_translations` | Translation metadata       | name, translator, collection_name|
+| `quran_surahs`       | Surah names               | surah_num, name_en, name_english, name_ar |
 | `quran_english_*`    | Translation verses data    | ayah, surah, text, serial        |
 
 ### Known Issues / Challenges
 
-1. **Arabic Height Estimation**: The character width multiplier (0.6) is an approximation. Arabic characters vary in width, and the actual rendered width depends on the font and text shaping.
+1. **Arabic Height Estimation**: The character width multiplier (0.85) is an approximation. Arabic characters vary in width, and the actual rendered width depends on the font and text shaping.
 
-2. **Surah Transitions**: Currently, each surah starts on a new page. Inline transitions were attempted but caused overflow issues due to height miscalculation.
+2. **CSS Box Model Overhead**: Multiple nested containers (page-border, inner-border) with borders, margins, and padding make accurate content dimension calculation complex.
+
+3. **Swipe vs Text Selection**: Distinguishing between intentional swipes and text selection requires careful state tracking.
 
 ### Future Enhancements
 
 - **Word lookup API**: Hover over Arabic words to see meanings (API endpoint pending)
-- **Inline surah transitions**: Show chapter name inline when content spans across surahs on same page
-- **Lazy loading**: Fetch verses on-demand as user navigates pages
-- **Bookmarking**: Save current position
+- **Bookmarking**: Save current position and surah
 - **Search**: Find specific verses
 - **Tajweed colors**: Visual highlighting of tajweed rules
 - **DOM-based measurement**: Use `getBoundingClientRect()` for accurate height measurement instead of estimation
+- **Offline support**: Cache surahs for offline reading
