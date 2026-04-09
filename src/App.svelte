@@ -478,12 +478,18 @@
   }
 
   .page-indicator {
-    text-align: center;
-    padding: 8px;
-    font-size: 13px;
+    font-size: 12px;
     color: #888;
     font-family: 'Georgia', serif;
-    flex-shrink: 0;
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(245, 240, 232, 0.9);
+    padding: 4px 16px;
+    border-radius: 16px;
+    border: 1px solid #d4af37;
+    z-index: 100;
   }
 
   :global(.dark) .nav-btn {
@@ -498,5 +504,7 @@
 
   :global(.dark) .page-indicator {
     color: #888;
+    background: rgba(26, 26, 26, 0.9);
+    border-color: #6b5310;
   }
 </style>
