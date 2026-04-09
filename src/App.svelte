@@ -28,6 +28,7 @@
   let dataLoaded = false;
 
   let darkMode = $state(false);
+  let headerVisible = $state(true);
   let currentPrefs = $state<Preferences | null>(null);
 
   preferences.subscribe(p => {
@@ -43,11 +44,11 @@
     const pageWidth = isWideScreen ? containerWidth / 2 - 30 : containerWidth - 60;
     
     // Container overhead breakdown:
-    //   - Header: padding (12px top + 12px bottom) + title height + border = ~60px
-    //   - Footer: padding + page number + border = ~55px
-    //   - Page margins: padding + borders = ~40px
-    // Total: 60 + 55 + 40 = 155px
-    const overhead = 60 + 55 + 40;
+    //   - Header (when visible): ~60px
+    //   - Page margins: ~40px
+    // Total: 100px (or 40px if header hidden)
+    const headerOverhead = headerVisible ? 60 : 0;
+    const overhead = headerOverhead + 40;
     const contentHeight = Math.max(200, containerHeight - overhead);
 
     pages = calculatePages(
@@ -67,6 +68,13 @@
     if (currentPage >= pages.length) {
       currentPage = Math.max(0, pages.length - 1);
     }
+  }
+
+  function toggleHeader(e: MouseEvent) {
+    const target = e.target as HTMLElement;
+    if (target.closest('.nav-btn')) return;
+    headerVisible = !headerVisible;
+    setTimeout(() => recalculatePages(), 50);
   }
 
   $effect(() => {
@@ -235,7 +243,7 @@
 </script>
 
 <div class="app">
-  <div class="header">
+  <div class="header" class:hidden={!headerVisible}>
     <h1>القرآن الكريم</h1>
     <Settings translationInfos={transInfoData} />
   </div>
@@ -254,6 +262,7 @@
       ontouchend={handleTouchEnd}
       onmousedown={handleMouseDown}
       onmouseup={handleMouseUp}
+      onclick={toggleHeader}
     >
       <button
         class="nav-btn prev-btn"
@@ -342,6 +351,16 @@
     background: var(--header-bg);
     border-bottom: 2px solid var(--border-color);
     flex-shrink: 0;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    max-height: 60px;
+  }
+
+  .header.hidden {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom: none;
   }
 
   .header h1 {
