@@ -9,7 +9,7 @@ const defaultPreferences: Preferences = {
   showOnlyTranslation: false,
   arabicTextSize: 28,
   translationTextSize: 16,
-  enableWordLookup: false,
+  enableWordLookup: true,
   selectedTranslation: '',
 };
 
