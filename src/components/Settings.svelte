@@ -4,12 +4,12 @@
 
   interface Props {
     translationInfos: TranslationInfo[];
+    isOpen?: boolean;
   }
 
-  let { translationInfos }: Props = $props();
+  let { translationInfos, isOpen = $bindable(false) }: Props = $props();
 
   let prefs = $state($preferences);
-  let isOpen = $state(false);
 
   $effect(() => {
     prefs = $preferences;
@@ -33,11 +33,12 @@
   </button>
 
   {#if isOpen}
-    <div class="settings-panel">
-      <div class="settings-header">
-        <h3>Preferences</h3>
-        <button class="close-btn" onclick={toggle}>×</button>
-      </div>
+    <div class="settings-overlay" onclick={toggle} onkeydown={(e) => e.key === 'Escape' && toggle()} role="presentation">
+      <div class="settings-panel" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()} role="dialog">
+        <div class="settings-header">
+          <h3>Preferences</h3>
+          <button class="close-btn" onclick={toggle}>×</button>
+        </div>
 
       <div class="settings-body">
         <div class="setting-group">
@@ -126,6 +127,7 @@
         </div>
       </div>
     </div>
+    </div>
   {/if}
 </div>
 
@@ -147,6 +149,20 @@
   .cog-button:hover {
     background: rgba(184, 134, 11, 0.1);
     transform: rotate(30deg);
+  }
+
+  .cog-button:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .settings-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
   }
 
   .settings-panel {
@@ -245,15 +261,33 @@
     color: #888;
   }
 
+  .select-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .select-item span {
+    flex-shrink: 0;
+  }
+
   .select-item select {
     flex: 1;
-    margin-left: 8px;
+    min-width: 100px;
+    max-width: 180px;
     padding: 4px 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 13px;
     background: #fff;
     color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .select-item select:focus {
+    overflow: visible;
   }
 
   :global(.dark) .settings-panel {

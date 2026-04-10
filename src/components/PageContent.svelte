@@ -2,6 +2,7 @@
   import type { Verse, SurahName } from '$lib/types';
   import WordPopup from './WordPopup.svelte';
   import { preferences } from '$lib/preferencesStore';
+  import { fetchWordMeaning } from '$lib/pocketbase';
 
   interface Props {
     verses: Verse[];
@@ -15,10 +16,6 @@
 
   let hoveredWord = $state<{ word: string; meaning: string; x: number; y: number } | null>(null);
 
-  function splitIntoWords(text: string): string[] {
-    return text.split(/\s+/).filter((w) => w.length > 0);
-  }
-
   function getSurahName(surahNum: number): string {
     return allSurahNames.find((s) => s.surah === surahNum)?.name || `Surah ${surahNum}`;
   }
@@ -27,21 +24,20 @@
     return index > 0 && verse.surah !== verses[index - 1].surah;
   }
 
-  async function lookupWord(word: string, event: MouseEvent) {
+  function splitWords(text: string): string[] {
+    return text.split(/(\s+)/).filter(x => x);
+  }
+
+  async function showWordPopup(word: string, event: MouseEvent) {
     if (!prefs.enableWordLookup) return;
+
+    const target = event.target as HTMLElement;
+    const rect = target.getBoundingClientRect();
 
     const cleaned = word.replace(/[\u064B-\u065F\u0670]/g, '');
 
-    const mockMeanings: Record<string, string> = {
-      'بِسْمِ': 'In the name',
-      'اللَّهِ': 'of Allah',
-      'الرَّحْمٰنِ': 'the Most Gracious',
-      'الرَّحِيمِ': 'the Most Merciful',
-    };
+    const meaning = await fetchWordMeaning(cleaned) || 'Meaning not found';
 
-    const meaning = mockMeanings[cleaned] || 'Meaning unavailable (API not connected)';
-
-    const rect = (event.target as HTMLElement).getBoundingClientRect();
     hoveredWord = {
       word: cleaned,
       meaning,
@@ -71,12 +67,16 @@
           <span class="ayah-number-inline">﴿{verse.verse}﴾</span>
           <span class="arabic-line" style="font-size: {prefs.arabicTextSize}px;">
             {#if prefs.enableWordLookup}
-              {#each splitIntoWords(verse.text) as word}
-                <span
-                  class="arabic-word"
-                  onmouseenter={(e) => lookupWord(word, e)}
-                  onmouseleave={hidePopup}
-                >{word} </span>
+              {#each splitWords(verse.text) as part}
+                {#if /[\u0621-\u064A]/.test(part)}
+                  <span 
+                    class="word-part"
+                    onmouseenter={(e) => showWordPopup(part, e)}
+                    onmouseleave={hidePopup}
+                  >{part}</span>
+                {:else}
+                  {part}
+                {/if}
               {/each}
             {:else}
               {verse.text}
@@ -158,43 +158,12 @@
     color: #1a1a1a;
     flex: 1;
     min-width: 0;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
+    white-space: pre-wrap;
   }
 
-  .ayah-number-inline {
-    font-size: 16px;
-    color: #888;
-    font-family: 'Amiri', serif;
-    margin-left: 12px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .arabic-line {
-    direction: rtl;
-    text-align: center;
-    font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', serif;
-    line-height: 1.8;
-    color: #1a1a1a;
-    padding: 4px 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: baseline;
-  }
-
-  .arabic-word {
-    cursor: help;
-    transition: color 0.2s;
-  }
-
-  .arabic-word:hover {
-    color: #b8860b;
-  }
-
-  .arabic-text {
+  .word-part {
     display: inline;
+    unicode-bidi: isolate;
   }
 
   .translation-line {

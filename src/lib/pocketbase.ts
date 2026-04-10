@@ -218,3 +218,24 @@ export async function isPocketBaseAvailable(): Promise<boolean> {
     return false;
   }
 }
+
+interface RawWordEntry {
+  id: string;
+  word: string;
+  english_meaning: string;
+}
+
+export async function fetchWordMeaning(word: string): Promise<string | null> {
+  try {
+    const client = getClient();
+    const records = await client.collection(pocketBaseConfig.collections.quranWords).getList<RawWordEntry>(1, 1, {
+      filter: `word = "${word}"`,
+    });
+    if (records.items.length > 0) {
+      return records.items[0].english_meaning;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

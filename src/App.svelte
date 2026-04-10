@@ -49,6 +49,7 @@
 
   let menuOpen = $state(false);
   let sliderOpen = $state(false);
+  let settingsOpen = $state(false);
   let currentSurah = $state<number | null>(null);
   let fromVerse = $state<number | null>(null);
   let toVerse = $state<number | null>(null);
@@ -279,14 +280,7 @@
     }
   }
 
-  function toggleHeader(e: MouseEvent) {
-    if (wasSwiped) {
-      wasSwiped = false;
-      return;
-    }
-    if (isTextSelected()) return;
-    const target = e.target as HTMLElement;
-    if (target.closest('.nav-btn')) return;
+  function toggleHeader() {
     headerVisible = !headerVisible;
     setTimeout(() => recalculatePages(), 350);
   }
@@ -536,14 +530,25 @@
 
 <div class="app">
   <div class="header" class:hidden={!headerVisible}>
-    <button class="hamburger" onclick={toggleMenu} aria-label="Open surah menu">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
+    <div class="header-actions">
+      <button class="hamburger" onclick={toggleMenu} aria-label="Open surah menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <button class="header-toggle" onclick={toggleHeader} aria-label="Hide header">
+        ✕
+      </button>
+    </div>
     <h1>القرآن الكريم</h1>
-    <Settings translationInfos={transInfoData} />
+    <Settings translationInfos={transInfoData} bind:isOpen={settingsOpen} />
   </div>
+
+  {#if !headerVisible}
+    <button class="header-expand" onclick={toggleHeader} aria-label="Show header">
+      ☰
+    </button>
+  {/if}
 
   <SurahMenu
     isOpen={menuOpen}
@@ -568,7 +573,6 @@
       ontouchend={handleTouchEnd}
       onmousedown={handleMouseDown}
       onmouseup={handleMouseUp}
-      onclick={toggleHeader}
     >
       <button
         class="nav-btn prev-btn"
@@ -720,6 +724,75 @@
 
   :global(.dark) .hamburger span {
     background: #d4af37;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .header-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 18px;
+    color: #8b6914;
+    transition: all 0.2s;
+  }
+
+  .header-toggle:hover {
+    background: rgba(139, 105, 20, 0.15);
+    color: #6b5310;
+  }
+
+  :global(.dark) .header-toggle {
+    color: #d4af37;
+  }
+
+  :global(.dark) .header-toggle:hover {
+    background: rgba(212, 175, 55, 0.2);
+    color: #d4af37;
+  }
+
+  .header-expand {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    width: 40px;
+    height: 40px;
+    background: var(--header-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 20px;
+    color: #8b6914;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transition: all 0.2s;
+  }
+
+  .header-expand:hover {
+    background: var(--border-color);
+    color: #fff;
+  }
+
+  :global(.dark) .header-expand {
+    color: #d4af37;
+  }
+
+  :global(.dark) .header-expand:hover {
+    background: #d4af37;
+    color: #1a1a1a;
   }
 
   .loading,
