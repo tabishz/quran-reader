@@ -152,6 +152,15 @@
     await selectSurah(surahNum, from, to);
   }
 
+  function readFullChapter() {
+    if (currentSurah !== null) {
+      history.pushState(null, '', `#/surah/${currentSurah}`);
+      fromVerse = null;
+      toVerse = null;
+      selectSurah(currentSurah, null, null);
+    }
+  }
+
   async function selectSurah(surahNum: number, from: number | null = null, to: number | null = null) {
     loading = true;
     currentSurah = surahNum;
@@ -616,6 +625,8 @@
               pageWidth={pageWidth}
               pageHeight={isWideScreen ? pageHeight : null}
               isMobile={containerWidth < 600}
+              showReadFull={currentSurah !== null && (fromVerse !== null || toVerse !== null) && item.index >= pages.length - 1}
+              onReadFull={readFullChapter}
             />
           </div>
         {/each}

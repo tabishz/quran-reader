@@ -9,9 +9,11 @@
     pageWidth: number;
     pageHeight: number | null;
     isMobile?: boolean;
+    showReadFull?: boolean;
+    onReadFull?: () => void;
   }
 
-  let { page, translationVerses, surahList, pageWidth, pageHeight, isMobile = false }: Props = $props();
+  let { page, translationVerses, surahList, pageWidth, pageHeight, isMobile = false, showReadFull = false, onReadFull }: Props = $props();
   const boxHeight = $derived(pageHeight ? `${pageHeight}px` : '100%');
 
   const surahData = $derived(
@@ -36,7 +38,7 @@
         <span class="page-title">{surahTitle}</span>
         <span class="header-ornament">❁</span>
       </div>
-      <PageContentView verses={page.verses} {translationVerses} />
+      <PageContentView verses={page.verses} {translationVerses} {showReadFull} {onReadFull} />
     </div>
   </div>
 </div>
