@@ -2,6 +2,7 @@
   import type { Verse, SurahName } from '$lib/types';
   import WordPopup from './WordPopup.svelte';
   import { preferences } from '$lib/preferencesStore';
+  import { fetchWordMeaning } from '$lib/pocketbase';
 
   interface Props {
     verses: Verse[];
@@ -27,7 +28,7 @@
     return text.split(/(\s+)/).filter(x => x);
   }
 
-  function showWordPopup(word: string, event: MouseEvent) {
+  async function showWordPopup(word: string, event: MouseEvent) {
     if (!prefs.enableWordLookup) return;
 
     const target = event.target as HTMLElement;
@@ -35,14 +36,7 @@
 
     const cleaned = word.replace(/[\u064B-\u065F\u0670]/g, '');
 
-    const mockMeanings: Record<string, string> = {
-      'بِسْمِ': 'In the name',
-      'اللَّهِ': 'of Allah',
-      'الرَّحْمٰنِ': 'the Most Gracious',
-      'الرَّحِيمِ': 'the Most Merciful',
-    };
-
-    const meaning = mockMeanings[cleaned] || 'Meaning unavailable (API not connected)';
+    const meaning = await fetchWordMeaning(cleaned) || 'Meaning not found';
 
     hoveredWord = {
       word: cleaned,

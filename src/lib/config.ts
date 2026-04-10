@@ -4,6 +4,7 @@ export const pocketBaseConfig: PocketBaseConfig = {
     quranArabic: 'quran_arabic',
     quranTranslations: 'quran_translations',
     surahNames: 'quran_surahs',
+    quranWords: 'quran_words',
   },
 };
 
@@ -13,5 +14,6 @@ export interface PocketBaseConfig {
     quranArabic: string;
     quranTranslations: string;
     surahNames: string;
+    quranWords: string;
   };
 }
