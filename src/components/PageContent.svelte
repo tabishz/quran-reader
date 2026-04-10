@@ -9,9 +9,11 @@
     translationVerses: Verse[];
     surahName?: string;
     allSurahNames?: SurahName[];
+    showReadFull?: boolean;
+    onReadFull?: () => void;
   }
 
-  let { verses, translationVerses, surahName, allSurahNames = [] }: Props = $props();
+  let { verses, translationVerses, surahName, allSurahNames = [], showReadFull = false, onReadFull }: Props = $props();
   let prefs = $derived($preferences);
 
   let hoveredWord = $state<{ word: string; meaning: string; x: number; y: number } | null>(null);
@@ -102,6 +104,14 @@
       {/if}
     </div>
   {/each}
+
+  {#if showReadFull && onReadFull}
+    <div class="read-full-container">
+      <button class="read-full-btn" onclick={onReadFull}>
+        Read Full Chapter
+      </button>
+    </div>
+  {/if}
 </div>
 
 {#if hoveredWord && prefs.enableWordLookup}
@@ -214,5 +224,38 @@
 
   :global(.dark) .surah-transition-text {
     color: #d4af37;
+  }
+
+  .read-full-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #d4af37;
+  }
+
+  .read-full-btn {
+    background: var(--border-color);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .read-full-btn:hover {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+
+  .read-full-btn:active {
+    transform: scale(0.98);
+  }
+
+  :global(.dark) .read-full-container {
+    border-color: #6b5310;
   }
 </style>
