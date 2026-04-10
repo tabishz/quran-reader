@@ -55,11 +55,21 @@
   let toVerse = $state<number | null>(null);
 
   function parseUrl() {
-    const path = window.location.pathname.slice(1);
+    const hash = window.location.hash;
+    if (!hash || hash === '#/' || hash === '#') {
+      return { surah: null, fromVerse: null, toVerse: null };
+    }
+    
+    const path = hash.slice(1);
     if (!path) return { surah: null, fromVerse: null, toVerse: null };
     
-    const parts = path.split('/');
-    const surahNum = parseInt(parts[0], 10);
+    const parts = path.split('/').filter(p => p);
+    
+    if (parts.length === 0 || parts[0] !== 'surah') {
+      return { surah: null, fromVerse: null, toVerse: null };
+    }
+    
+    const surahNum = parseInt(parts[1], 10);
     
     if (isNaN(surahNum) || surahNum < 1 || surahNum > 114) {
       return { surah: null, fromVerse: null, toVerse: null };
@@ -68,13 +78,13 @@
     let from: number | null = null;
     let to: number | null = null;
     
-    if (parts[1]) {
-      if (parts[1].includes('-')) {
-        const range = parts[1].split('-');
+    if (parts[2]) {
+      if (parts[2].includes('-')) {
+        const range = parts[2].split('-');
         from = parseInt(range[0], 10);
         to = parseInt(range[1], 10);
       } else {
-        from = parseInt(parts[1], 10);
+        from = parseInt(parts[2], 10);
         to = from;
       }
     }
@@ -83,17 +93,15 @@
   }
 
   function updateUrl(surah: number | null, from: number | null, to: number | null) {
-    if (!history.pushState) return;
-    
-    let path = '/';
+    let path = '#/';
     if (surah !== null) {
-      path = `/${surah}`;
+      path = `#/surah/${surah}`;
       if (from !== null) {
         path += to === from ? `/${from}` : `/${from}-${to}`;
       }
     }
     
-    if (window.location.pathname !== path) {
+    if (window.location.hash !== path) {
       history.pushState(null, '', path);
     }
   }
@@ -486,13 +494,17 @@
 
   onMount(() => {
     initApp();
-    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('resize', checkSize);
     return () => {
-      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
       window.removeEventListener('resize', checkSize);
     };
   });
+
+  function handleHashChange() {
+    handlePopState();
+  }
 
   async function initApp() {
     const available = await isPocketBaseAvailable();
