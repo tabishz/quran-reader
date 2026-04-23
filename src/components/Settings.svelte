@@ -184,6 +184,7 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     animation: slideIn 0.2s ease-out;
+    font-family: var(--sans, sans-serif);
   }
 
   @keyframes slideIn {
@@ -292,6 +293,7 @@
     color: #333;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-family: inherit;
   }
 
   .select-item select:focus {
