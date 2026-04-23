@@ -10,6 +10,7 @@ const defaultPreferences: Preferences = {
   arabicTextSize: 28,
   translationTextSize: 16,
   enableWordLookup: true,
+  twoPageView: false,
   selectedTranslation: '',
 };
 

@@ -36,6 +36,7 @@ export interface Preferences {
   arabicTextSize: number;
   translationTextSize: number;
   enableWordLookup: boolean;
+  twoPageView: boolean;
   selectedTranslation: string;
 }
 

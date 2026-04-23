@@ -59,25 +59,25 @@
     if (!hash || hash === '#/' || hash === '#') {
       return { surah: null, fromVerse: null, toVerse: null };
     }
-    
+
     const path = hash.slice(1);
     if (!path) return { surah: null, fromVerse: null, toVerse: null };
-    
+
     const parts = path.split('/').filter(p => p);
-    
+
     if (parts.length === 0 || parts[0] !== 'surah') {
       return { surah: null, fromVerse: null, toVerse: null };
     }
-    
+
     const surahNum = parseInt(parts[1], 10);
-    
+
     if (isNaN(surahNum) || surahNum < 1 || surahNum > 114) {
       return { surah: null, fromVerse: null, toVerse: null };
     }
-    
+
     let from: number | null = null;
     let to: number | null = null;
-    
+
     if (parts[2]) {
       if (parts[2].includes('-')) {
         const range = parts[2].split('-');
@@ -88,7 +88,7 @@
         to = from;
       }
     }
-    
+
     return { surah: surahNum, fromVerse: (from && !isNaN(from)) ? from : null, toVerse: (to && !isNaN(to)) ? to : null };
   }
 
@@ -100,7 +100,7 @@
         path += to === from ? `/${from}` : `/${from}-${to}`;
       }
     }
-    
+
     if (window.location.hash !== path) {
       history.pushState(null, '', path);
     }
@@ -119,7 +119,7 @@
     currentPrefs = p;
     darkMode = p.darkMode;
     if (dataLoaded) {
-      recalculatePages();
+      checkSize();
     }
   });
 
@@ -167,28 +167,28 @@
     fromVerse = from;
     toVerse = to;
     updateUrl(surahNum, from, to);
-    
+
     try {
       let arabic: Verse[];
-      
+
       if (from !== null && to !== null) {
         arabic = await fetchArabicVersesForSurahRange(surahNum, from, to);
       } else {
         arabic = await fetchArabicVersesForSurah(surahNum);
       }
-      
-      const trans = selectedTransCollection 
-        ? (from !== null && to !== null 
+
+      const trans = selectedTransCollection
+        ? (from !== null && to !== null
             ? await fetchTranslationVersesForSurahRange(selectedTransCollection, surahNum, from, to)
             : await fetchTranslationVersesForSurah(selectedTransCollection, surahNum))
         : [];
-      
+
       arabicData = arabic;
       transData = trans;
       currentPage = 0;
       dataLoaded = true;
       loading = false;
-      
+
       await tick();
       recalculatePages();
     } catch (e) {
@@ -203,13 +203,13 @@
     fromVerse = null;
     toVerse = null;
     updateUrl(null, null, null);
-    
+
     try {
       const [arabicResult, transResult] = await Promise.all([
         fetchArabicVerses(1, INITIAL_FETCH_COUNT),
         selectedTransCollection ? fetchTranslationVerses(selectedTransCollection, 1, INITIAL_FETCH_COUNT) : Promise.resolve({ items: [], totalItems: 0 })
       ]);
-      
+
       arabicData = arabicResult.items;
       transData = transResult.items;
       totalArabicVerses = arabicResult.totalItems;
@@ -219,7 +219,7 @@
       currentPage = 0;
       dataLoaded = true;
       loading = false;
-      
+
       await tick();
       recalculatePages();
     } catch (e) {
@@ -414,13 +414,13 @@
   function goNext() {
     if (isFlipping || pages.length === 0) return;
     const maxPage = isWideScreen ? Math.max(0, pages.length - 2) : pages.length - 1;
-    
+
     if (currentPage < maxPage) {
       flipDirection = 'left';
       isFlipping = true;
       currentPage++;
       setTimeout(() => { isFlipping = false; }, 300);
-      
+
       if (currentSurah === null && currentPage >= maxPage - 2) {
         fetchMoreVerses();
       }
@@ -434,7 +434,7 @@
 
   function goPrev() {
     if (isFlipping || pages.length === 0) return;
-    
+
     if (currentPage > 0) {
       flipDirection = 'right';
       isFlipping = true;
@@ -486,7 +486,7 @@
       containerWidth = rect.width;
       const MOBILE_BREAKPOINT = 600;
       const isMobile = containerWidth < MOBILE_BREAKPOINT;
-      if (isMobile) {
+      if (isMobile || !currentPrefs?.twoPageView) {
         isWideScreen = false;
       } else {
         const gap = 10;

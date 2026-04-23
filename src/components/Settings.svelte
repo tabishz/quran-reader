@@ -51,6 +51,14 @@
               onchange={(e) => update('darkMode', e.currentTarget.checked)}
             />
           </label>
+          <label class="setting-item">
+            <span>Two Page View</span>
+            <input
+              type="checkbox"
+              checked={prefs.twoPageView}
+              onchange={(e) => update('twoPageView', e.currentTarget.checked)}
+            />
+          </label>
         </div>
 
         <div class="setting-group">
