@@ -39,7 +39,7 @@ The app uses two types of state management:
 - `pages` - Calculated page content
 - `currentPage` - Current page index
 - `currentSurah` - Currently viewed surah number (null for main view)
-- `isWideScreen` - Responsive breakpoint tracking
+- `isWideScreen` - Responsive breakpoint tracking (depends on `twoPageView` preference)
 - `containerHeight`, `containerWidth` - Container dimensions
 - `darkMode` - Theme state
 - `menuOpen`, `sliderOpen` - UI panel visibility
@@ -65,9 +65,26 @@ Persists user preferences to localStorage:
   arabicTextSize: number,      // 18-48px
   translationTextSize: number,  // 10-28px
   enableWordLookup: boolean,   // Word hover feature (disabled)
+  twoPageView: boolean,        // Toggle for side-by-side pages on wide screens (Default: false)
   selectedTranslation: string    // Active translation collection
 }
 ```
+
+### Routing & Configuration
+
+#### App Configuration (`config.ts`)
+The application supports flexible routing via `AppConfig`:
+```typescript
+{
+  useHash: boolean,      // true for /#/1/1, false for /1/1
+  surahPrefix: string,   // e.g., 'surah' for /surah/1/1 or '' for /1/1
+}
+```
+
+#### URL Handling
+- **Parsing**: `parseUrl()` extracts surah and verse range from the current path or hash. It handles verse `0` correctly.
+- **Updating**: `updateUrl()` pushes new states to the browser history based on the configured `useHash` and `surahPrefix` settings.
+- **Events**: Listens to both `hashchange` and `popstate` to ensure navigation works correctly across different routing modes.
 
 ### Data Loading
 
@@ -201,9 +218,13 @@ function calculateContentWidth(containerWidth, padding, isMobile): number {
 
 #### Page Width & Aspect Ratio
 - **Mobile (<600px)**: Single page, full width, no margins
-- **Desktop single page**: Aspect ratio 3:4 (width/height), centered
-- **Wide screen**: Two pages side-by-side when 2 pages at 3:4 fit
+- **Single Page View**: Enabled if screen is narrow or if `twoPageView` preference is `false`. Aspect ratio 3:4 (0.75), centered.
+- **Two Page View**: Enabled only if `twoPageView` is `true` AND screen is wide enough to fit two 3:4 pages side-by-side.
 - **Aspect ratio range**: 3:4 (0.75) to 1:2 (0.5)
+
+#### Font System
+- **Scripture**: Uses 'Amiri' for Arabic and 'Georgia' for translation.
+- **UI/Preferences**: Uses a sans-serif stack (`var(--sans)`) for the settings menu and UI elements to improve readability.
 
 #### Mobile Layout
 - Full screen utilization with no horizontal margins
@@ -290,7 +311,7 @@ App.svelte
 ├── Header
 │   ├── Hamburger (opens SurahMenu)
 │   ├── h1 (Arabic title)
-│   └── Settings.svelte
+│   └── Settings.svelte (Sans-serif UI)
 ├── SurahMenu (sidebar overlay)
 │   ├── Back to Main button (when viewing surah)
 │   └── Surah list (114 items)
@@ -366,7 +387,7 @@ preferences.subscribe(p => {
   currentPrefs = p;
   darkMode = p.darkMode;
   if (dataLoaded) {
-    recalculatePages();
+    checkSize(); // Previously recalculatePages()
   }
 });
 ```
@@ -408,12 +429,12 @@ async function initApp() {
 
 ```
 src/
-├── App.svelte                    # Main app component
+├── App.svelte                    # Main app component (handles Routing)
 ├── main.ts                       # Entry point
 ├── lib/
-│   ├── config.ts                 # PocketBase URL and collection names
-│   ├── types.ts                  # TypeScript interfaces (Verse, Surah, etc.)
-│   ├── pocketbase.ts             # API functions (paginated + surah-specific)
+│   ├── config.ts                 # PocketBase URL and App Routing config
+│   ├── types.ts                  # TypeScript interfaces
+│   ├── pocketbase.ts             # API functions
 │   ├── dataStore.ts              # Shared Svelte stores
 │   ├── preferencesStore.ts       # Persisted preferences
 │   ├── pageCalculator.ts         # Pagination logic
@@ -421,10 +442,12 @@ src/
 └── components/
     ├── PageDisplay.svelte        # Single page with decorations
     ├── PageContent.svelte        # Verse content renderer
-    ├── Settings.svelte           # Settings panel
+    ├── Settings.svelte           # Settings panel (Sans-serif UI)
     ├── SurahMenu.svelte          # Surah list sidebar
     ├── PageSlider.svelte         # Page navigation slider
-    └── WordPopup.svelte          # Word hover popup (placeholder)
+    └── WordPopup.svelte          # Word hover popup
+wrangler.jsonc                     # Cloudflare Pages deployment config
+vite.config.ts                     # Vite config (base: '/')
 ```
 
 ### PocketBase Collections
@@ -435,6 +458,14 @@ src/
 | `quran_translations` | Translation metadata       | name, translator, collection_name|
 | `quran_surahs`       | Surah names               | surah_num, name_en, name_english, name_ar |
 | `quran_english_*`    | Translation verses data    | ayah, surah, text, serial        |
+| `quran_words`        | Word meanings              | word, english_meaning            |
+
+### Deployment (Cloudflare Pages)
+
+The app is configured for Cloudflare Pages via `wrangler.jsonc`:
+- **Directory**: `dist`
+- **SPA Handling**: `not_found_handling: "single-page-application"` is set to support path-based routing.
+- **Vite Base**: `base: '/'` in `vite.config.ts` ensures assets are resolved correctly from the root.
 
 ### Known Issues / Challenges
 
