@@ -6,6 +6,7 @@
   import type { PageContent, Verse, SurahName, TranslationInfo, Preferences, Surah } from '$lib/types';
   import { fetchArabicVerses, fetchTranslationInfos, fetchTranslationVerses, fetchSurahNames, fetchSurahs, fetchArabicVersesForSurah, fetchTranslationVersesForSurah, fetchArabicVersesForSurahRange, fetchTranslationVersesForSurahRange, isPocketBaseAvailable } from '$lib/pocketbase';
   import { parseCSV } from '$lib/csvParser';
+  import { appConfig } from '$lib/config';
   import PageDisplay from './components/PageDisplay.svelte';
   import Settings from './components/Settings.svelte';
   import SurahMenu from './components/SurahMenu.svelte';
@@ -55,36 +56,45 @@
   let toVerse = $state<number | null>(null);
 
   function parseUrl() {
-    const hash = window.location.hash;
-    if (!hash || hash === '#/' || hash === '#') {
+    const urlPath = appConfig.useHash 
+      ? window.location.hash.slice(1) 
+      : window.location.pathname;
+
+    if (!urlPath || urlPath === '/' || urlPath === '') {
       return { surah: null, fromVerse: null, toVerse: null };
     }
 
-    const path = hash.slice(1);
-    if (!path) return { surah: null, fromVerse: null, toVerse: null };
+    const parts = urlPath.split('/').filter(p => p);
+    let partIndex = 0;
 
-    const parts = path.split('/').filter(p => p);
+    if (appConfig.surahPrefix) {
+      if (parts[partIndex] !== appConfig.surahPrefix) {
+        return { surah: null, fromVerse: null, toVerse: null };
+      }
+      partIndex++;
+    }
 
-    if (parts.length === 0 || parts[0] !== 'surah') {
+    if (parts.length <= partIndex) {
       return { surah: null, fromVerse: null, toVerse: null };
     }
 
-    const surahNum = parseInt(parts[1], 10);
+    const surahNum = parseInt(parts[partIndex], 10);
 
     if (isNaN(surahNum) || surahNum < 1 || surahNum > 114) {
       return { surah: null, fromVerse: null, toVerse: null };
     }
+    partIndex++;
 
     let from: number | null = null;
     let to: number | null = null;
 
-    if (parts[2]) {
-      if (parts[2].includes('-')) {
-        const range = parts[2].split('-');
+    if (parts[partIndex]) {
+      if (parts[partIndex].includes('-')) {
+        const range = parts[partIndex].split('-');
         from = parseInt(range[0], 10);
         to = parseInt(range[1], 10);
       } else {
-        from = parseInt(parts[2], 10);
+        from = parseInt(parts[partIndex], 10);
         to = from;
       }
     }
@@ -93,19 +103,26 @@
   }
 
   function updateUrl(surah: number | null, from: number | null, to: number | null) {
-    let path = '#/';
+    let path = '';
     if (surah !== null) {
-      path = `#/surah/${surah}`;
+      if (appConfig.surahPrefix) {
+        path += `/${appConfig.surahPrefix}`;
+      }
+      path += `/${surah}`;
       if (from !== null) {
         path += to === from ? `/${from}` : `/${from}-${to}`;
       }
+    } else {
+      path = '/';
     }
 
-    if (window.location.hash !== path) {
-      history.pushState(null, '', path);
+    const fullPath = appConfig.useHash ? `#${path}` : path;
+    const current = appConfig.useHash ? window.location.hash : window.location.pathname;
+
+    if (current !== fullPath) {
+      history.pushState(null, '', fullPath);
     }
   }
-
   function handlePopState() {
     const { surah, fromVerse: from, toVerse: to } = parseUrl();
     if (surah !== null) {
@@ -154,9 +171,9 @@
 
   function readFullChapter() {
     if (currentSurah !== null) {
-      history.pushState(null, '', `#/surah/${currentSurah}`);
       fromVerse = null;
       toVerse = null;
+      updateUrl(currentSurah, null, null);
       selectSurah(currentSurah, null, null);
     }
   }
@@ -504,9 +521,11 @@
   onMount(() => {
     initApp();
     window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handlePopState);
     window.addEventListener('resize', checkSize);
     return () => {
       window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('resize', checkSize);
     };
   });

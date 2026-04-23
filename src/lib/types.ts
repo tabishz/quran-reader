@@ -53,5 +53,11 @@ export interface PocketBaseConfig {
     quranArabic: string;
     quranTranslations: string;
     surahNames: string;
+    quranWords: string;
   };
+}
+
+export interface AppConfig {
+  useHash: boolean;
+  surahPrefix: string;
 }

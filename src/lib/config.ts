@@ -1,3 +1,5 @@
+import type { PocketBaseConfig, AppConfig } from './types';
+
 export const pocketBaseConfig: PocketBaseConfig = {
   url: 'https://base.n.truthful.men/',
   collections: {
@@ -8,12 +10,7 @@ export const pocketBaseConfig: PocketBaseConfig = {
   },
 };
 
-export interface PocketBaseConfig {
-  url: string;
-  collections: {
-    quranArabic: string;
-    quranTranslations: string;
-    surahNames: string;
-    quranWords: string;
-  };
-}
+export const appConfig: AppConfig = {
+  useHash: false, // Set to false for path-based routing (e.g. /1/1)
+  surahPrefix: '', // Set to '' to remove the /surah/ prefix (e.g. /1/1 vs /surah/1/1)
+};
