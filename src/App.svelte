@@ -99,7 +99,11 @@
       }
     }
 
-    return { surah: surahNum, fromVerse: (from && !isNaN(from)) ? from : null, toVerse: (to && !isNaN(to)) ? to : null };
+    return { 
+      surah: surahNum, 
+      fromVerse: (from !== null && !isNaN(from)) ? from : null, 
+      toVerse: (to !== null && !isNaN(to)) ? to : null 
+    };
   }
 
   function updateUrl(surah: number | null, from: number | null, to: number | null) {
