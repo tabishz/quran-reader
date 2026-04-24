@@ -706,6 +706,9 @@
     color: var(--text-color);
     transition: background 0.3s, color 0.3s;
     overflow: hidden;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .header {
@@ -713,13 +716,12 @@
     justify-content: space-between;
     align-items: center;
     padding: 12px 24px;
-    padding-top: calc(12px + env(safe-area-inset-top, 0px));
     background: var(--header-bg);
     border-bottom: 2px solid var(--border-color);
     flex-shrink: 0;
     transition: all 0.3s ease;
     overflow: hidden;
-    max-height: calc(60px + env(safe-area-inset-top, 0px));
+    max-height: 60px;
     position: relative;
     z-index: 999;
   }
