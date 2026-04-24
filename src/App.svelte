@@ -713,12 +713,13 @@
     justify-content: space-between;
     align-items: center;
     padding: 12px 24px;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
     background: var(--header-bg);
     border-bottom: 2px solid var(--border-color);
     flex-shrink: 0;
     transition: all 0.3s ease;
     overflow: hidden;
-    max-height: 60px;
+    max-height: calc(60px + env(safe-area-inset-top, 0px));
     position: relative;
     z-index: 999;
   }
@@ -809,7 +810,7 @@
 
   .header-expand {
     position: fixed;
-    top: 8px;
+    top: calc(8px + env(safe-area-inset-top, 0px));
     left: 8px;
     width: 40px;
     height: 40px;
@@ -978,7 +979,7 @@
     color: #888;
     font-family: 'Georgia', serif;
     position: fixed;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     background: rgba(245, 240, 232, 0.9);
