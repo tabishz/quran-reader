@@ -706,6 +706,9 @@
     color: var(--text-color);
     transition: background 0.3s, color 0.3s;
     overflow: hidden;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .header {
@@ -809,7 +812,7 @@
 
   .header-expand {
     position: fixed;
-    top: 8px;
+    top: calc(8px + env(safe-area-inset-top, 0px));
     left: 8px;
     width: 40px;
     height: 40px;
@@ -978,7 +981,7 @@
     color: #888;
     font-family: 'Georgia', serif;
     position: fixed;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     background: rgba(245, 240, 232, 0.9);
